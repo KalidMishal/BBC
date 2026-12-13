@@ -59,10 +59,18 @@ export default function BBCCloneHomePage() {
     return () => controller.abort();
   }, []);
 
+  const toHeadingSlug = (title?: string) =>
+    (title || '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
   const handleArticleClick = (article: Article) => {
-    const slugOrId = article.slug || article.id;
-    if (slugOrId) {
-      router.push(`/news/articles/${encodeURIComponent(slugOrId)}`);
+    const slugOrHeading =
+      article.slug || toHeadingSlug(article.title) || article.id;
+    if (slugOrHeading) {
+      router.push(`/news/articles/${encodeURIComponent(slugOrHeading)}`);
       return;
     }
     router.push(encodeURI("/news/articles/How-a-movement-of-students-brought-down-Serbia's-Vučić"));
