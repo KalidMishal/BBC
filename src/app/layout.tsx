@@ -2,12 +2,31 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "BBC Home - Breaking News, World News, US News, Sports, Business, Innovation, Climate, Culture, Travel, Video & Audio",
-  description: "Visit BBC for breaking news, analysis, features, video and audio from our global team of journalists across the UK and around the world.",
+  title: "Washington States News - Breaking News, World News, US News, Sports, Business & Analysis",
+  description: "Visit Washington States News for breaking news, analysis, features, video and audio from our global team of journalists.",
   icons: {
     icon: "/fav-icon.jpg?v=2",
     shortcut: "/fav-icon.jpg?v=2",
     apple: "/fav-icon.jpg?v=2",
+  },
+  openGraph: {
+    title: "Washington States News",
+    description: "Breaking News, World News, US News, Sports, Business & Analysis",
+    type: "website",
+    images: [
+      {
+        url: "/thumbnail.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Washington States News",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Washington States News",
+    description: "Breaking News, World News, US News, Sports, Business & Analysis",
+    images: ["/thumbnail.jpg"],
   },
 };
 
