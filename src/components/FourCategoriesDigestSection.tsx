@@ -14,8 +14,33 @@ export default function FourCategoriesDigestSection({
   onArticleClick,
   columns = fourCategoriesDigestData
 }: FourCategoriesDigestSectionProps) {
+  const resolvedColumns = (columns && columns.length > 0 ? columns : fourCategoriesDigestData).map((col, idx) => {
+    const fallbackCol =
+      fourCategoriesDigestData.find((f) => f.title.toLowerCase() === col.title.toLowerCase()) ||
+      fourCategoriesDigestData[idx];
+    const leadArticle = col.leadArticle || fallbackCol?.leadArticle;
+    const candidateItems = [...(col.articles || [])];
+    if (candidateItems.length < 3 && fallbackCol?.articles) {
+      for (const fb of fallbackCol.articles) {
+        if (
+          fb.id !== leadArticle?.id &&
+          fb.title !== leadArticle?.title &&
+          !candidateItems.some((a) => a.id === fb.id || a.title === fb.title)
+        ) {
+          candidateItems.push(fb);
+          if (candidateItems.length >= 3) break;
+        }
+      }
+    }
+    return {
+      ...col,
+      leadArticle,
+      articles: candidateItems.slice(0, 3),
+    };
+  });
+
   return (
-    <section className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 pt-4 pb-16">
+    <section className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-4 pb-16">
       {/* Grey divider line above section */}
       <div className="border-t border-neutral-200 mb-7 sm:mb-9 2xl:mb-10" />
 
@@ -27,7 +52,7 @@ export default function FourCategoriesDigestSection({
         4. Opinions
       */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-10 sm:gap-x-6 lg:gap-7 xl:gap-8 2xl:gap-9 items-stretch">
-        {columns.map((col, colIdx) => (
+        {resolvedColumns.map((col, colIdx) => (
           <div
             key={col.title}
             className="relative flex flex-col"
@@ -60,7 +85,7 @@ export default function FourCategoriesDigestSection({
                   />
                 </div>
               )}
-              <h4 className="font-sans font-extrabold text-[19px] sm:text-[20px] lg:text-[clamp(17.5px,1.38vw,22px)] leading-[1.22] tracking-[-0.02em] text-neutral-950 group-hover:underline lg:min-h-[clamp(66px,5.2vw,84px)]">
+              <h4 className="font-sans font-extrabold text-[19px] sm:text-[20px] lg:text-[clamp(17.5px,1.38vw,22px)] leading-[1.22] tracking-[-0.02em] text-neutral-950 group-hover:underline lg:min-h-[clamp(66px,5.2vw,84px)] line-clamp-3">
                 {col.leadArticle.title}
               </h4>
             </article>
@@ -92,7 +117,7 @@ export default function FourCategoriesDigestSection({
                         hasBottomLine ? 'border-b border-neutral-200 pb-3 sm:pb-3.5' : ''
                       }`}
                     >
-                      <h5 className="font-sans font-bold text-[15px] lg:text-[clamp(12px,0.92vw,14.8px)] leading-[1.3] tracking-[-0.01em] text-neutral-950 group-hover:underline">
+                      <h5 className="font-sans font-bold text-[15px] lg:text-[clamp(12px,0.92vw,14.8px)] leading-[1.3] tracking-[-0.01em] text-neutral-950 group-hover:underline line-clamp-2">
                         {item.title}
                       </h5>
                     </div>

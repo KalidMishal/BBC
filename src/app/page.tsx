@@ -44,6 +44,12 @@ export default function BBCCloneHomePage() {
   const [homeData, setHomeData] = useState<HomeDataPayload | null>(null);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+      }
+      window.scrollTo(0, 0);
+    }
     const controller = new AbortController();
     fetchHomeData(controller.signal).then((data) => {
       if (data) {
@@ -98,6 +104,7 @@ export default function BBCCloneHomePage() {
         featuredStory={homeData?.moreNewsVanessa ?? undefined}
         bottomStory={homeData?.moreNewsBurnham ?? undefined}
         sideArticles={homeData?.moreNewsSideList?.length ? homeData.moreNewsSideList : undefined}
+        tabArticles={homeData?.moreNewsByTab}
       />
 
       {/* 5. Human Rights & Civil Liberties (matching Image 2) */}

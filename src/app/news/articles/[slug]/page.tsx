@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Header from '../../../../components/Header';
 import Footer from '../../../../components/Footer';
 import AdBanner from '../../../../components/AdBanner';
+import ArticleSidebarAds from '../../../../components/ArticleSidebarAds';
 import AuthorProfile from '../../../../components/AuthorProfile';
 import SearchModal from '../../../../components/SearchModal';
 import MobileMenu from '../../../../components/MobileMenu';
@@ -22,10 +23,10 @@ import {
 } from '../../../../data/articleEnrichments';
 import { Article, PodcastItem } from '../../../../types';
 
-function extractFirstImageSrc(html: string): string {
-  if (!html) return '';
-  const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-  return match?.[1] ? match[1].trim() : '';
+function extractAllImageSrcs(html: string): string[] {
+  if (!html) return [];
+  const matches = Array.from(html.matchAll(/<img[^>]+src=["']([^"']+)["']/gi));
+  return matches.map((m) => (m[1] || '').trim()).filter(Boolean);
 }
 
 function stripHtmlText(html: string): string {
@@ -45,29 +46,6 @@ function formatDisplayDate(dateStr?: string | null, fallback?: string): string {
   }
   return fallback || 'Recent';
 }
-
-const STATIC_SERBIA_RELATED: Article[] = [
-  {
-    id: 'rel-1',
-    slug: "How-a-movement-of-students-brought-down-Serbia's-Vučić",
-    title:
-      'Celebrations in Serbia after veteran ruler Vučić loses election to student-led protest movement',
-    isVideo: false,
-  },
-  {
-    id: 'rel-2',
-    slug: "How-a-movement-of-students-brought-down-Serbia's-Vučić",
-    title:
-      'Joy and disbelief on Serbian streets as Vučić concedes election defeat',
-    isVideo: true,
-  },
-  {
-    id: 'rel-3',
-    slug: "How-a-movement-of-students-brought-down-Serbia's-Vučić",
-    title: 'Early reports suggest record high turnout in Serbia elections',
-    isVideo: false,
-  },
-];
 
 const STATIC_SERBIA_MORE = [
   {
@@ -138,7 +116,6 @@ export default function ArticleDetailPage() {
 
   const [loadedSlug, setLoadedSlug] = useState<string>('');
   const [article, setArticle] = useState<Article | null>(null);
-  const [relatedFromDb, setRelatedFromDb] = useState<Article[]>([]);
   const [moreFromDb, setMoreFromDb] = useState<Article[]>([]);
   const [isSerbiaFallback, setIsSerbiaFallback] = useState(false);
   const [notFound, setNotFound] = useState(false);
@@ -164,7 +141,6 @@ export default function ArticleDetailPage() {
       if (controller.signal.aborted) return;
       if (payload && payload.article) {
         setArticle(payload.article);
-        setRelatedFromDb(Array.isArray(payload.related) ? payload.related : []);
         setMoreFromDb(Array.isArray(payload.more) ? payload.more : []);
         setIsSerbiaFallback(false);
         setNotFound(false);
@@ -188,7 +164,6 @@ export default function ArticleDetailPage() {
             readDuration: 5,
             imageUrl: '/article-hero-students.jpg',
           });
-          setRelatedFromDb([]);
           setMoreFromDb([]);
           setIsSerbiaFallback(true);
           setNotFound(false);
@@ -196,7 +171,6 @@ export default function ArticleDetailPage() {
           const staticMatch = findStaticArticleFallback(rawSlug);
           if (staticMatch) {
             setArticle(staticMatch);
-            setRelatedFromDb([]);
             setMoreFromDb([]);
             setIsSerbiaFallback(false);
             setNotFound(false);
@@ -214,83 +188,6 @@ export default function ArticleDetailPage() {
     return () => controller.abort();
   }, [rawSlug]);
 
-  const sidebarAds = [
-    {
-      id: 'sb-1',
-      title: 'Robotics and Artificial Intelligence. Discover the trends.',
-      source: 'MarketViews',
-      imageUrl: '/sidebar-ad-1.jpg',
-    },
-    {
-      id: 'sb-2',
-      title: 'Uncover the latest trends in retirement planning strategies.',
-      source: 'MarketViews',
-      imageUrl: '/sidebar-ad-2.jpg',
-    },
-    {
-      id: 'sb-3',
-      title: 'What are the latest AI trends currently being talked about?',
-      source: 'MarketViews',
-      imageUrl: '/sidebar-ad-3.jpg',
-    },
-    {
-      id: 'sb-4',
-      title: 'Discover the latest finance insights from global experts.',
-      source: 'MarketViews',
-      imageUrl: '/sidebar-ad-4.jpg',
-    },
-  ];
-
-  const taboolaCards = [
-    {
-      id: 'tab-1',
-      title:
-        "I Asked ChatGPT What the Rich Do That We Don't. The Answer Was Uncomfortable...",
-      source: 'Blinkist Magazine | Paid Content',
-      imageUrl: '/taboola-1.jpg',
-    },
-    {
-      id: 'tab-2',
-      title:
-        'I Asked ChatGPT What Rich People Do Differently. It Gave Me One Word.',
-      source: 'Blinkist Magazine | Paid Content',
-      imageUrl: '/taboola-2.jpg',
-    },
-    {
-      id: 'tab-3',
-      title: 'Men jailed after student raped, filmed and dumped in Clent road',
-      source: 'She was picked up in Birmingham by three men who hired a car for th...',
-      imageUrl: '/taboola-3.jpg',
-    },
-    {
-      id: 'tab-4',
-      title: 'Selena Gomez says vaping has affected her voice',
-      source:
-        "The 34-year-old says vaping nicotine 'a lot' permanently affected her...",
-      imageUrl: '/taboola-4.jpg',
-    },
-    {
-      id: 'tab-5',
-      title: "Daughter of murdered woman 'refuses to be another victim'",
-      source:
-        "Keeley McKee's mother Leanne was killed by her partner in 2003, week...",
-      imageUrl: '/taboola-5.jpg',
-    },
-    {
-      id: 'tab-6',
-      title: 'Child poverty in Wales - Daughter slept on bed propped up by books',
-      source:
-        'Sarah Ruscoe, a single mum out of work due to health issues, worried...',
-      imageUrl: '/taboola-6.jpg',
-    },
-  ];
-
-  const relatedArticles = useMemo(() => {
-    if (relatedFromDb.length > 0) return relatedFromDb.slice(0, 3);
-    if (moreFromDb.length > 0) return moreFromDb.slice(0, 3);
-    return STATIC_SERBIA_RELATED;
-  }, [relatedFromDb, moreFromDb]);
-
   const moreCategoryArticles = useMemo(() => {
     if (moreFromDb.length > 0) {
       return moreFromDb.map((item) => ({
@@ -302,11 +199,14 @@ export default function ArticleDetailPage() {
         imageUrl: resolveMediaUrl(item.imageUrl, '/hero-lead.jpg'),
       }));
     }
-    return STATIC_SERBIA_MORE.map((item) => ({
-      ...item,
-      slug: "How-a-movement-of-students-brought-down-Serbia's-Vučić",
-    }));
-  }, [moreFromDb]);
+    if (isSerbiaFallback) {
+      return STATIC_SERBIA_MORE.map((item) => ({
+        ...item,
+        slug: "How-a-movement-of-students-brought-down-Serbia's-Vučić",
+      }));
+    }
+    return [];
+  }, [moreFromDb, isSerbiaFallback]);
 
   const totalMorePages = Math.max(
     1,
@@ -327,6 +227,19 @@ export default function ArticleDetailPage() {
   const handleNavigateArticle = (slugOrId?: string) => {
     if (!slugOrId) return;
     router.push(`/news/articles/${encodeURIComponent(slugOrId)}`);
+  };
+
+  const handleBackToNewsfeed = () => {
+    if (typeof window !== 'undefined') {
+      const hasSameOriginReferrer =
+        Boolean(document.referrer) &&
+        document.referrer.startsWith(window.location.origin);
+      if (window.history.length > 1 && (hasSameOriginReferrer || !document.referrer)) {
+        router.back();
+        return;
+      }
+    }
+    router.push('/');
   };
 
   if (loading) {
@@ -390,7 +303,6 @@ export default function ArticleDetailPage() {
   }
 
   const mainCatName = article.category || 'World News';
-  const subCats = article.subCategories || [];
   const tags = article.tags || [];
   const enrichment = getArticleEnrichment(article);
   const leadSummary = (
@@ -411,11 +323,11 @@ export default function ArticleDetailPage() {
       (/<(p|h[1-6]|ul|ol|blockquote|img|div)\b/i.test(rawContent) ||
         strippedContent.length > leadSummary.length + 25)
   );
-  const firstInlineImg = hasRichArticleBody
-    ? resolveMediaUrl(extractFirstImageSrc(rawContent))
-    : '';
+  const inlineImgs = hasRichArticleBody
+    ? extractAllImageSrcs(rawContent).map((src) => resolveMediaUrl(src))
+    : [];
   const showSeparateHeroImage = Boolean(
-    resolvedCover && (!firstInlineImg || resolvedCover !== firstInlineImg)
+    resolvedCover && !inlineImgs.includes(resolvedCover)
   );
   const imageCaption = isSerbiaFallback
     ? "Although it was a students' movement that won Serbia's election, no student has been elected"
@@ -437,7 +349,30 @@ export default function ArticleDetailPage() {
       />
 
       {/* 2. Main Article Body Container */}
-      <article className="max-w-[1040px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-8">
+      <article className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-8">
+        {/* Back to Newsfeed Bar */}
+        <div className="flex items-center justify-between w-full pb-4 mb-6 border-b border-[#e6e6e6]">
+          <button
+            type="button"
+            onClick={handleBackToNewsfeed}
+            className="text-[11px] font-bold text-[#767676] tracking-wider uppercase hover:text-[#0f0f0f] transition-colors flex items-center gap-1 cursor-pointer"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            BACK TO NEWSFEED
+          </button>
+        </div>
+
         {/* Category Breadcrumb Bar */}
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider mb-3">
           <Link
@@ -446,17 +381,6 @@ export default function ArticleDetailPage() {
           >
             {mainCatName}
           </Link>
-          {subCats.map((sub) => (
-            <span key={sub} className="inline-flex items-center gap-2 text-neutral-500">
-              <span>›</span>
-              <Link
-                href={`/${getCategorySlugByName(sub)}`}
-                className="hover:text-black hover:underline"
-              >
-                {sub}
-              </Link>
-            </span>
-          ))}
         </div>
 
         {/* Article Headline */}
@@ -557,7 +481,7 @@ export default function ArticleDetailPage() {
               </>
             ) : hasRichArticleBody ? (
               <div
-                className="bbc-article-content font-serif text-[17.5px] sm:text-[18.5px] text-neutral-800 leading-[1.7]"
+                className="bbc-article-content flow-root font-serif text-[17.5px] sm:text-[18.5px] text-neutral-800 leading-[1.7] break-words"
                 dangerouslySetInnerHTML={{ __html: rawContent }}
               />
             ) : (
@@ -589,200 +513,96 @@ export default function ArticleDetailPage() {
           </div>
 
           {/* Right Sidebar Ad Area */}
-          <aside className="lg:col-span-4 flex flex-col space-y-6">
-            <div className="border-t border-neutral-200 pt-2">
-              <div className="text-[10px] font-sans font-medium uppercase tracking-[0.2em] text-[#7e7e7e] text-right mb-3">
-                ADVERTISEMENT
-              </div>
-
-              <div className="flex flex-col divide-y divide-neutral-200">
-                {sidebarAds.map((ad) => (
-                  <div
-                    key={ad.id}
-                    className="py-3 first:pt-0 last:pb-0 flex items-start space-x-3 cursor-pointer group"
-                  >
-                    <div className="relative w-16 h-12 flex-shrink-0 bg-neutral-100 overflow-hidden rounded-xs">
-                      <Image
-                        src={ad.imageUrl}
-                        alt={ad.title}
-                        fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="font-sans font-bold text-xs text-neutral-900 group-hover:underline leading-tight line-clamp-2">
-                        {ad.title}
-                      </h4>
-                      <span className="font-sans text-[10.5px] text-neutral-500 mt-1 block">
-                        {ad.source}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="w-full bg-[#f9f9f9] border border-[#ebebeb] h-[250px] flex items-center justify-center select-none">
-              <span className="text-sm font-sans font-medium text-[#767676] tracking-wide">
-                300 x 250
-              </span>
-            </div>
-          </aside>
+          <ArticleSidebarAds />
         </div>
       </article>
 
       {/* 6. Mid-page Advertisement Banner */}
       <AdBanner type="placeholder" sizeText="1000 x 350" />
 
-      {/* 7. RELATED Section */}
-      <section className="max-w-[1040px] mx-auto px-4 sm:px-6 py-6">
-        <div className="border-t-2 border-neutral-900 pt-2.5 mb-5">
-          <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase">
-            RELATED
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {relatedArticles.map((item) => (
-            <article
-              key={item.id}
-              onClick={() => handleNavigateArticle(item.slug || item.id)}
-              className="group cursor-pointer flex flex-col justify-between"
-            >
-              <h3 className="font-serif font-bold text-base sm:text-[16.5px] text-neutral-900 group-hover:underline leading-snug">
-                {item.isVideo && (
-                  <span className="inline-flex items-center text-neutral-900 mr-1.5 align-baseline">
-                    ▶
-                  </span>
-                )}
-                {item.title}
-              </h3>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* 8. MORE FROM [CATEGORY] Section */}
-      <section
-        ref={moreSectionRef}
-        className="max-w-[1040px] mx-auto px-4 sm:px-6 py-6 scroll-mt-24"
-      >
-        <div className="border-t-2 border-neutral-900 pt-2 mb-6">
-          <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase">
-            {isSerbiaFallback
-              ? 'MORE FROM SERBIA'
-              : `MORE FROM ${mainCatName.toUpperCase()}`}
-          </h2>
-        </div>
-
-        <div className="flex flex-col">
-          {currentMoreArticles.map((moreItem) => (
-            <article
-              key={moreItem.id}
-              onClick={() => handleNavigateArticle(moreItem.slug || moreItem.id)}
-              className="flex flex-col sm:flex-row items-start justify-between py-5 border-b border-neutral-200 group cursor-pointer first:pt-0"
-            >
-              <div className="w-full sm:w-28 md:w-32 flex-shrink-0 text-xs text-neutral-500 font-sans sm:text-right pr-4 mb-1.5 sm:mb-0">
-                {moreItem.date}
-              </div>
-
-              <div className="flex-1 pr-4 sm:pr-8">
-                <h3 className="font-serif font-bold text-lg sm:text-[19px] md:text-[20px] text-neutral-900 leading-snug group-hover:underline">
-                  {moreItem.title}
-                </h3>
-                <p className="font-serif text-[13px] sm:text-[13.5px] text-neutral-600 mt-1.5 leading-relaxed">
-                  {moreItem.summary}
-                </p>
-              </div>
-
-              <div className="relative w-full sm:w-44 md:w-48 lg:w-52 aspect-[16/10] flex-shrink-0 overflow-hidden bg-neutral-100 rounded-xs mt-3 sm:mt-0 shadow-2xs">
-                <Image
-                  src={resolveMediaUrl(moreItem.imageUrl, '/hero-lead.jpg')}
-                  alt={moreItem.title}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {totalMorePages > 1 && (
-          <div className="flex items-center justify-between pt-6 mt-2">
-            <button
-              onClick={() => handlePageChange(Math.max(moreCategoryPage - 1, 1))}
-              disabled={moreCategoryPage === 1}
-              className={`px-5 py-2 font-bold text-xs uppercase tracking-wider border transition cursor-pointer ${
-                moreCategoryPage === 1
-                  ? 'border-neutral-200 text-neutral-300 cursor-not-allowed bg-neutral-50'
-                  : 'border-neutral-900 bg-white text-neutral-900 hover:bg-neutral-900 hover:text-white'
-              }`}
-            >
-              ← Previous
-            </button>
-
-            <span className="text-xs font-bold text-neutral-600 font-sans">
-              Page {moreCategoryPage} of {totalMorePages}
-            </span>
-
-            <button
-              onClick={() =>
-                handlePageChange(Math.min(moreCategoryPage + 1, totalMorePages))
-              }
-              disabled={moreCategoryPage === totalMorePages}
-              className={`px-5 py-2 font-bold text-xs uppercase tracking-wider border transition cursor-pointer ${
-                moreCategoryPage === totalMorePages
-                  ? 'border-neutral-200 text-neutral-300 cursor-not-allowed bg-neutral-50'
-                  : 'border-neutral-900 bg-white text-neutral-900 hover:bg-neutral-900 hover:text-white'
-              }`}
-            >
-              Next →
-            </button>
+      {/* 7. MORE FROM [CATEGORY] Section */}
+      {moreCategoryArticles.length > 0 && (
+        <section
+          ref={moreSectionRef}
+          className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 scroll-mt-24"
+        >
+          <div className="border-t-2 border-neutral-900 pt-2 mb-6">
+            <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase">
+              {isSerbiaFallback
+                ? 'MORE FROM SERBIA'
+                : `MORE FROM ${mainCatName.toUpperCase()}`}
+            </h2>
           </div>
-        )}
-      </section>
 
-      {/* 9. Bottom Advertisement Banner & Taboola Feed */}
-      <AdBanner type="placeholder" sizeText="1000 x 350" />
+          <div className="flex flex-col">
+            {currentMoreArticles.map((moreItem) => (
+              <article
+                key={moreItem.id}
+                onClick={() => handleNavigateArticle(moreItem.slug || moreItem.id)}
+                className="flex flex-col sm:flex-row items-start justify-between py-5 border-b border-neutral-200 group cursor-pointer first:pt-0"
+              >
+                <div className="w-full sm:w-28 md:w-32 flex-shrink-0 text-xs text-neutral-500 font-sans sm:text-right pr-4 mb-1.5 sm:mb-0">
+                  {moreItem.date}
+                </div>
 
-      <section className="max-w-[1040px] mx-auto px-4 sm:px-6 pt-4 pb-12">
-        <div className="flex items-center justify-between border-t border-neutral-300 pt-3 mb-5">
-          <span className="font-sans font-bold text-xs text-neutral-800">
-            Taboola Feed
-          </span>
-          <span className="text-[10px] font-sans font-medium uppercase tracking-[0.15em] text-[#7e7e7e]">
-            ADVERTISEMENT
-          </span>
-        </div>
+                <div className="flex-1 pr-4 sm:pr-8">
+                  <h3 className="font-serif font-bold text-lg sm:text-[19px] md:text-[20px] text-neutral-900 leading-snug group-hover:underline line-clamp-2 sm:line-clamp-3">
+                    {moreItem.title}
+                  </h3>
+                  <p className="font-serif text-[13px] sm:text-[13.5px] text-neutral-600 mt-1.5 leading-relaxed line-clamp-2 sm:line-clamp-3">
+                    {moreItem.summary}
+                  </p>
+                </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {taboolaCards.map((card) => (
-            <div
-              key={card.id}
-              className="flex items-start justify-between space-x-3 cursor-pointer group pb-3 border-b border-neutral-100"
-            >
-              <div className="flex-1">
-                <h4 className="font-serif font-bold text-sm text-neutral-900 group-hover:underline leading-snug line-clamp-3">
-                  {card.title}
-                </h4>
-                <p className="font-sans text-[11px] text-neutral-500 mt-1 line-clamp-2">
-                  {card.source}
-                </p>
-              </div>
-              <div className="relative w-20 h-16 flex-shrink-0 bg-neutral-100 overflow-hidden rounded-xs">
-                <Image
-                  src={card.imageUrl}
-                  alt={card.title}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
+                <div className="relative w-full sm:w-44 md:w-48 lg:w-52 aspect-[16/10] flex-shrink-0 overflow-hidden bg-neutral-100 rounded-xs mt-3 sm:mt-0 shadow-2xs">
+                  <Image
+                    src={resolveMediaUrl(moreItem.imageUrl, '/hero-lead.jpg')}
+                    alt={moreItem.title}
+                    fill
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {totalMorePages > 1 && (
+            <div className="flex items-center justify-between pt-6 mt-2">
+              <button
+                onClick={() => handlePageChange(Math.max(moreCategoryPage - 1, 1))}
+                disabled={moreCategoryPage === 1}
+                className={`px-5 py-2 font-bold text-xs uppercase tracking-wider border transition cursor-pointer ${
+                  moreCategoryPage === 1
+                    ? 'border-neutral-200 text-neutral-300 cursor-not-allowed bg-neutral-50'
+                    : 'border-neutral-900 bg-white text-neutral-900 hover:bg-neutral-900 hover:text-white'
+                }`}
+              >
+                ← Previous
+              </button>
+
+              <span className="text-xs font-bold text-neutral-600 font-sans">
+                Page {moreCategoryPage} of {totalMorePages}
+              </span>
+
+              <button
+                onClick={() =>
+                  handlePageChange(Math.min(moreCategoryPage + 1, totalMorePages))
+                }
+                disabled={moreCategoryPage === totalMorePages}
+                className={`px-5 py-2 font-bold text-xs uppercase tracking-wider border transition cursor-pointer ${
+                  moreCategoryPage === totalMorePages
+                    ? 'border-neutral-200 text-neutral-300 cursor-not-allowed bg-neutral-50'
+                    : 'border-neutral-900 bg-white text-neutral-900 hover:bg-neutral-900 hover:text-white'
+                }`}
+              >
+                Next →
+              </button>
             </div>
-          ))}
-        </div>
-      </section>
+          )}
+        </section>
+      )}
 
-      {/* 10. Global BBC Footer */}
+      {/* 8. Global BBC Footer */}
       <Footer />
 
       {/* Interactive Floating Modals */}

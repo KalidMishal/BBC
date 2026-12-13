@@ -18,8 +18,19 @@ export default function RecentVideosSection({
   onArticleClick,
   videos = recentVideosList
 }: RecentVideosSectionProps) {
+  const candidateVideos: VideoCardItem[] = [...(videos && videos.length > 0 ? videos : [])];
+  if (candidateVideos.length < 5) {
+    for (const fallback of recentVideosList) {
+      if (!candidateVideos.some((v) => v.id === fallback.id || v.title === fallback.title)) {
+        candidateVideos.push(fallback);
+        if (candidateVideos.length >= 5) break;
+      }
+    }
+  }
+  const displayedVideos = candidateVideos.slice(0, 5);
+
   return (
-    <section className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 pt-3 pb-8">
+    <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-3 pb-8">
       {/* 
         Header Row matching media_1794023283220_5d1dfc4e.jpg:
         "Recent Videos" title & subtitle on left, "All Videos →" on right
@@ -45,7 +56,7 @@ export default function RecentVideosSection({
 
       {/* 5 Video Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5 lg:gap-4">
-        {videos.map((video) => (
+        {displayedVideos.map((video) => (
           <article
             key={video.id}
             onClick={() => {
@@ -76,12 +87,12 @@ export default function RecentVideosSection({
                 </div>
               )}
 
-              <h3 className="font-sans font-extrabold text-[19px] sm:text-[19.5px] lg:text-[17.5px] xl:text-[20.5px] 2xl:text-[22px] leading-[1.2] text-neutral-950 tracking-[-0.015em] group-hover:underline">
+              <h3 className="font-sans font-extrabold text-[19px] sm:text-[19.5px] lg:text-[17.5px] xl:text-[20.5px] 2xl:text-[22px] leading-[1.2] text-neutral-950 tracking-[-0.015em] group-hover:underline line-clamp-2 sm:line-clamp-3">
                 {video.title}
               </h3>
 
               {video.summary && (
-                <p className="font-sans font-medium text-[15px] sm:text-[15.5px] lg:text-[14px] xl:text-[15.5px] 2xl:text-[16.5px] text-neutral-700 leading-[1.38] mt-2.5">
+                <p className="font-sans font-medium text-[15px] sm:text-[15.5px] lg:text-[14px] xl:text-[15.5px] 2xl:text-[16.5px] text-neutral-700 leading-[1.38] mt-2.5 line-clamp-2 sm:line-clamp-3">
                   {video.summary}
                 </p>
               )}

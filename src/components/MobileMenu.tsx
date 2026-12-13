@@ -2,9 +2,10 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { X, Search, ChevronDown, ChevronUp } from 'lucide-react';
 import { mainCategories } from '../data/categoriesData';
+import BrandLogo from './BrandLogo';
 
 interface MobileMenuProps {
   isOpen: boolean;
@@ -19,9 +20,20 @@ export default function MobileMenu({
   onOpenSearch,
 }: MobileMenuProps) {
   const router = useRouter();
+  const pathname = usePathname() || '/';
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({});
 
   if (!isOpen) return null;
+
+  const handleLogoClick = (e: React.MouseEvent) => {
+    onClose();
+    if (pathname === '/' || pathname === '') {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  };
 
   const toggleCategory = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -55,19 +67,12 @@ export default function MobileMenu({
             <div className="w-9 h-9 shrink-0 md:hidden" aria-hidden="true" />
             <Link
               href="/"
-              onClick={onClose}
-              className="flex items-center space-x-1 cursor-pointer"
-              aria-label="BBC Home"
+              scroll={true}
+              onClick={handleLogoClick}
+              className="flex items-center cursor-pointer"
+              aria-label="Washington States News Home"
             >
-              <div className="w-7 h-7 bg-white text-black font-black flex items-center justify-center text-sm">
-                B
-              </div>
-              <div className="w-7 h-7 bg-white text-black font-black flex items-center justify-center text-sm">
-                B
-              </div>
-              <div className="w-7 h-7 bg-white text-black font-black flex items-center justify-center text-sm">
-                C
-              </div>
+              <BrandLogo onDark mainClassName="h-6 sm:h-7 max-w-[60vw] sm:max-w-none" />
             </Link>
             <button
               type="button"

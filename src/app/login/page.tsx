@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import { Spinner } from '@/components/Skeletons';
+import BrandLogo from '@/components/BrandLogo';
 import { loginApi } from '@/lib/api';
 import { getRoleDashboardPath, saveAuthSession } from '@/lib/auth';
 
@@ -57,17 +58,15 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[#f6f6f6] flex flex-col justify-center py-10 px-4">
       <div className="max-w-[460px] w-full mx-auto flex flex-col items-center">
-        {/* BBC 3-Box Logo */}
-        <Link href="/" className="flex items-center space-x-1.5 mb-4" aria-label="BBC Home">
-          <div className="w-8 h-8 bg-black flex items-center justify-center text-white font-black text-base tracking-wider">
-            B
-          </div>
-          <div className="w-8 h-8 bg-black flex items-center justify-center text-white font-black text-base tracking-wider">
-            B
-          </div>
-          <div className="w-8 h-8 bg-black flex items-center justify-center text-white font-black text-base tracking-wider">
-            C
-          </div>
+        {/* Brand Logo */}
+        <Link
+          href="/"
+          scroll={true}
+          onClick={() => window.scrollTo({ top: 0, behavior: 'instant' })}
+          className="flex items-center mb-4 cursor-pointer"
+          aria-label="Washington States News Home"
+        >
+          <BrandLogo mainClassName="h-8 sm:h-9" />
         </Link>
         <div className="w-10 h-[3px] bg-[#bb1919] mb-4" />
 

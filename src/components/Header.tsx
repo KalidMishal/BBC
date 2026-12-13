@@ -15,6 +15,7 @@ import {
 import { resolveMediaUrl } from '../lib/api';
 import ProfileDrawer from './ProfileDrawer';
 import ReaderProfileSettingsModal from './ReaderProfileSettingsModal';
+import BrandLogo from './BrandLogo';
 
 interface HeaderProps {
   onOpenSearch?: () => void;
@@ -43,6 +44,13 @@ export default function Header({
     resolvedCategory && !resolvedCategory.isMain ? resolvedCategory.sub : null;
 
   const [selectedMainSlug, setSelectedMainSlug] = useState<string | null>(null);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setSelectedMainSlug(activeMainCategory ? activeMainCategory.slug : null);
+  }
+
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -62,14 +70,6 @@ export default function Header({
     };
   }, []);
 
-  useEffect(() => {
-    if (activeMainCategory) {
-      setSelectedMainSlug(activeMainCategory.slug);
-    } else if (pathname === '/') {
-      setSelectedMainSlug(null);
-    }
-  }, [pathname, activeMainCategory]);
-
   const displayedCategory = selectedMainSlug
     ? findCategoryBySlug(selectedMainSlug)?.main || activeMainCategory
     : activeMainCategory;
@@ -86,10 +86,20 @@ export default function Header({
   const displayName = getDisplayName(user);
   const userPhoto = resolveMediaUrl(user?.profile_picture);
 
+  const handleLogoClick = (e: React.MouseEvent) => {
+    setSelectedMainSlug(null);
+    if (pathname === '/' || pathname === '') {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  };
+
   return (
     <>
       <nav className="fixed top-0 left-0 right-0 z-50 w-full bg-white border-b border-neutral-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        <div className="w-full px-4 sm:px-6 md:px-8 h-[60px] sm:h-[64px] flex items-center justify-between relative">
+        <div className="w-full px-4 sm:px-6 md:px-8 h-[74px] sm:h-[82px] flex items-center justify-between relative">
           {/* Left Side: Menu Hamburger & Search Icons */}
           <div className="flex items-center gap-2 sm:gap-3">
             {onOpenMenu ? (
@@ -105,6 +115,7 @@ export default function Header({
             ) : (
               <Link
                 href="/"
+                onClick={handleLogoClick}
                 className="p-1.5 hover:bg-neutral-100 rounded-sm text-neutral-900 transition cursor-pointer flex items-center justify-center"
                 aria-label="BBC Home"
                 title="Home"
@@ -126,22 +137,20 @@ export default function Header({
             )}
           </div>
 
-          {/* Center: Iconic BBC 3-Box Logo */}
-          <div className="absolute left-1/2 -translate-x-1/2">
+          {/* Center: Washington States News Logo (Main at top, Scroll Down on scroll) */}
+          <div className="absolute left-1/2 -translate-x-1/2 flex items-center">
             <Link
               href="/"
-              className="flex items-center space-x-1 cursor-pointer"
-              aria-label="BBC Home"
+              scroll={true}
+              onClick={handleLogoClick}
+              className="flex items-center cursor-pointer"
+              aria-label="Washington States News Home"
             >
-              <div className="w-6 h-6 sm:w-7 sm:h-7 bg-black flex items-center justify-center text-white font-black text-sm sm:text-base tracking-wider">
-                B
-              </div>
-              <div className="w-6 h-6 sm:w-7 sm:h-7 bg-black flex items-center justify-center text-white font-black text-sm sm:text-base tracking-wider">
-                B
-              </div>
-              <div className="w-6 h-6 sm:w-7 sm:h-7 bg-black flex items-center justify-center text-white font-black text-sm sm:text-base tracking-wider">
-                C
-              </div>
+              <BrandLogo
+                swapOnScroll
+                mainClassName="h-[20px] sm:h-[28px] md:h-[34px] max-w-[54vw] sm:max-w-none"
+                scrollClassName="h-[17px] sm:h-[22px] md:h-[26px] max-w-[54vw] sm:max-w-none"
+              />
             </Link>
           </div>
 
@@ -160,16 +169,25 @@ export default function Header({
                 className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full border border-neutral-200 hover:border-neutral-400 bg-white transition cursor-pointer"
                 aria-label="Open account menu"
               >
-                <div className="w-7 h-7 rounded-full overflow-hidden bg-neutral-900 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
-                  {userPhoto ? (
-                    <img
-                      src={userPhoto}
-                      alt={displayName}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span>{displayName.charAt(0).toUpperCase()}</span>
-                  )}
+                <div className="relative flex-shrink-0">
+                  <div className="w-7 h-7 rounded-full overflow-hidden bg-neutral-900 text-white text-xs font-bold flex items-center justify-center">
+                    {userPhoto ? (
+                      <img
+                        src={userPhoto}
+                        alt={displayName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span>{displayName.charAt(0).toUpperCase()}</span>
+                    )}
+                  </div>
+                  {/* Green color Active circle for all logged-in users */}
+                  <span
+                    data-testid="active-status-dot"
+                    aria-label="Active user"
+                    title="Active"
+                    className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#00be81] border-2 border-white rounded-full pointer-events-none shadow-xs"
+                  />
                 </div>
                 <span className="hidden sm:inline text-xs font-bold text-neutral-900 max-w-[130px] truncate">
                   {displayName}
@@ -210,7 +228,7 @@ export default function Header({
       </nav>
 
       {/* Spacer */}
-      <div className="h-[60px] sm:h-[64px]" />
+      <div className="h-[74px] sm:h-[82px]" />
 
       {/* Categories Bar */}
       {!hideCategoryBar && (
@@ -240,9 +258,15 @@ export default function Header({
                   <li key={cat.name} className="relative py-1">
                     <Link
                       href={cat.href}
-                      onClick={() => {
+                      onClick={(e) => {
                         if (isHome) {
                           setSelectedMainSlug(null);
+                          if (pathname === '/' || pathname === '') {
+                            e.preventDefault();
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          } else {
+                            window.scrollTo({ top: 0, behavior: 'instant' });
+                          }
                         } else {
                           setSelectedMainSlug(cat.slug);
                         }

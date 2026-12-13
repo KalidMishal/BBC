@@ -2,13 +2,25 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 export default function Footer() {
+  const pathname = usePathname() || '/';
   const [isLangOpen, setIsLangOpen] = useState(false);
 
+  const handleLogoClick = (e: React.MouseEvent) => {
+    if (pathname === '/' || pathname === '') {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  };
+
   const directoryLinks = [
-    'Home', 'News', 'Sport', 'Business', 'Innovation', 'Culture', 'Arts', 'Travel', 'Earth', 'Audio', 'Video', 'Weather', 'BBC Shop', 'BritBox'
+    'Home', 'News', 'Sport', 'Business', 'Innovation', 'Culture', 'Arts', 'Travel', 'Earth', 'Audio', 'Video', 'Weather', 'BBC Shop', 'BritBox', 'Leadership', 'Advertise with us', 'Contact Us'
   ];
 
   const legalLinks = [
@@ -24,28 +36,59 @@ export default function Footer() {
 
   return (
     <footer className="w-full bg-white text-neutral-900 pt-8 pb-12 mt-6 border-t-2 border-neutral-900">
-      <div className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8">
-        {/* Row 1: BBC Logo */}
-        <div className="flex items-center space-x-1 mb-5">
-          <span className="w-7 h-7 bg-black text-white font-black flex items-center justify-center text-sm tracking-tighter">
-            B
-          </span>
-          <span className="w-7 h-7 bg-black text-white font-black flex items-center justify-center text-sm tracking-tighter">
-            B
-          </span>
-          <span className="w-7 h-7 bg-black text-white font-black flex items-center justify-center text-sm tracking-tighter">
-            C
-          </span>
-        </div>
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16">
+        {/* Row 1: Main Brand Logo */}
+        <Link
+          href="/"
+          scroll={true}
+          onClick={handleLogoClick}
+          className="inline-flex items-center mb-5 cursor-pointer"
+          aria-label="Washington States News Home"
+          title="Washington States News Home"
+        >
+          <BrandLogo mainClassName="h-7 sm:h-8" />
+        </Link>
 
         {/* Row 2: Directory Categories + Language Dropdown */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-neutral-200">
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-[13px] font-bold text-neutral-900">
             {directoryLinks.map((item) => (
               <li key={item}>
-                <a href="#" className="hover:underline hover:text-red-600 transition">
-                  {item}
-                </a>
+                {item === 'Home' ? (
+                  <Link
+                    href="/"
+                    scroll={true}
+                    onClick={handleLogoClick}
+                    className="hover:underline hover:text-red-600 transition"
+                  >
+                    {item}
+                  </Link>
+                ) : item === 'Leadership' ? (
+                  <Link
+                    href="/leadership"
+                    className="hover:underline hover:text-red-600 transition"
+                  >
+                    {item}
+                  </Link>
+                ) : item === 'Advertise with us' ? (
+                  <Link
+                    href="/advertise-with-us"
+                    className="hover:underline hover:text-red-600 transition"
+                  >
+                    {item}
+                  </Link>
+                ) : item === 'Contact Us' ? (
+                  <Link
+                    href="/contact-us"
+                    className="hover:underline hover:text-red-600 transition"
+                  >
+                    {item}
+                  </Link>
+                ) : (
+                  <a href="#" className="hover:underline hover:text-red-600 transition">
+                    {item}
+                  </a>
+                )}
               </li>
             ))}
           </ul>

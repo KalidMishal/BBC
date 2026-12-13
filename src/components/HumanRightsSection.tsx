@@ -18,7 +18,7 @@ export default function HumanRightsSection({
   const story2 = articles[1] || humanRightsArticles[1];
 
   return (
-    <section className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 pt-5 pb-8">
+    <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-5 pb-8">
       {/* Header matching media_1794016188879_d0c66188.jpg & media_1794154767970_70c1d6c7.jpg */}
       <div className="mb-4 sm:mb-5">
         <h2 className="font-sans font-bold text-[34px] sm:text-[34px] md:text-[35px] text-neutral-900 tracking-tight leading-tight">
@@ -45,12 +45,12 @@ export default function HumanRightsSection({
               </div>
             )}
 
-            <h3 className="font-sans font-bold text-[22px] sm:text-[24px] md:text-[25px] leading-[1.2] text-neutral-900 group-hover:underline">
+            <h3 className="font-sans font-bold text-[22px] sm:text-[24px] md:text-[25px] leading-[1.2] text-neutral-900 group-hover:underline line-clamp-2 sm:line-clamp-3">
               {story1.title}
             </h3>
 
             {story1.summary && (
-              <p className="font-sans text-[15.5px] sm:text-[16.5px] text-neutral-600 leading-relaxed font-normal mt-3">
+              <p className="font-sans text-[15.5px] sm:text-[16.5px] text-neutral-600 leading-relaxed font-normal mt-3 line-clamp-3">
                 {story1.summary}
               </p>
             )}
@@ -80,12 +80,12 @@ export default function HumanRightsSection({
               </div>
             )}
 
-            <h3 className="font-sans font-bold text-[22px] sm:text-[24px] md:text-[25px] leading-[1.2] text-neutral-900 group-hover:underline">
+            <h3 className="font-sans font-bold text-[22px] sm:text-[24px] md:text-[25px] leading-[1.2] text-neutral-900 group-hover:underline line-clamp-2 sm:line-clamp-3">
               {story2.title}
             </h3>
 
             {story2.summary && (
-              <p className="font-sans text-[15.5px] sm:text-[16.5px] text-neutral-600 leading-relaxed font-normal mt-3">
+              <p className="font-sans text-[15.5px] sm:text-[16.5px] text-neutral-600 leading-relaxed font-normal mt-3 line-clamp-3">
                 {story2.summary}
               </p>
             )}

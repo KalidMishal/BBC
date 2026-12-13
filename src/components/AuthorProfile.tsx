@@ -18,6 +18,7 @@ interface AuthorProfileProps {
   publishDate?: string;
   readTime?: string;
   disableLinks?: boolean;
+  forceShowSave?: boolean;
   article?: {
     slug?: string;
     title?: string;
@@ -32,7 +33,6 @@ interface AuthorProfileProps {
 }
 
 export default function AuthorProfile({
-  authorId,
   authorName,
   authorBio,
   authorPhoto,
@@ -41,6 +41,7 @@ export default function AuthorProfile({
   publishDate,
   readTime,
   disableLinks = false,
+  forceShowSave = false,
   article,
 }: AuthorProfileProps) {
   const router = useRouter();
@@ -49,11 +50,13 @@ export default function AuthorProfile({
   const [imgError, setImgError] = useState(false);
 
   const safeAuthorName = authorName?.trim() || 'BBC News Staff';
+  const authorSlug =
+    safeAuthorName.toLowerCase() === 'bbc news staff'
+      ? 'bbc-news-staff'
+      : safeAuthorName.replace(/\s+/g, '-');
   const authorHref =
     safeAuthorName && !disableLinks
-      ? `/author/${encodeURIComponent(
-          authorId ? String(authorId) : safeAuthorName.toLowerCase().replace(/\s+/g, '-')
-        )}`
+      ? `/author/${encodeURIComponent(authorSlug)}`
       : undefined;
 
   useEffect(() => {
@@ -200,16 +203,12 @@ export default function AuthorProfile({
               {readTime && <span className="whitespace-nowrap">{readTime}</span>}
             </div>
           )}
-
-          {authorBio && (
-            <p className="text-xs text-neutral-500 line-clamp-1 mt-0.5">{authorBio}</p>
-          )}
         </div>
       </div>
 
       {/* Save and Share Actions */}
       <div className="flex items-center gap-2.5 flex-shrink-0">
-        {!isStaff && (
+        {(!isStaff || forceShowSave) && (
           <button
             type="button"
             onClick={handleBookmark}

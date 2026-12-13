@@ -67,10 +67,18 @@ export default function CategoryPage({ params }: CategoryPageProps) {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchCategoryArticlesApi(decodedSlug, 1, 24, controller.signal).then((payload) => {
+    fetchCategoryArticlesApi(decodedSlug, 1, 48, controller.signal).then((payload) => {
       if (controller.signal.aborted) return;
       if (payload && Array.isArray(payload.articles)) {
-        setDbArticles(payload.articles);
+        const seen = new Set<string>();
+        const unique = payload.articles.filter((a) => {
+          const key = (a.title || '').trim().toLowerCase();
+          if (!key) return true;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        setDbArticles(unique);
       } else {
         setDbArticles([]);
       }
@@ -123,7 +131,9 @@ export default function CategoryPage({ params }: CategoryPageProps) {
   ];
 
   const allMoreArticles = useMemo(() => {
-    const liveMapped = dbArticles.map((art) => ({
+    // The top 5 articles (dbArticles[0..4]) are displayed in the Section 1 5-Story Hero Grid.
+    // Articles after the 5th slot (dbArticles.slice(5)) move to the MORE [CATEGORY] NEWS section (10 articles per page, in order).
+    const moreDbArticles = dbArticles.slice(5).map((art) => ({
       id: art.id,
       slug: art.slug,
       date: art.time || 'Recent',
@@ -131,12 +141,25 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       summary: art.summary || art.cardSummary || '',
       imageUrl: resolveMediaUrl(art.imageUrl, '/hero-lead.jpg'),
     }));
-    const combined = [
-      ...liveMapped,
-      ...categoryMoreArticlesFallback.map((s) => ({ ...s, slug: undefined })),
-    ];
-    return combined;
-  }, [dbArticles]);
+
+    // Collect titles already shown in the top 5 hero slots to prevent duplicates in MORE NEWS
+    const topHeroTitles = new Set(
+      [
+        heroLead?.title,
+        heroLeftTop?.title,
+        heroLeftBottom?.title,
+        heroRightTop?.title,
+        heroRightBottom?.title,
+        ...moreDbArticles.map((a) => a.title),
+      ].filter(Boolean)
+    );
+
+    const remainingFallbacks = categoryMoreArticlesFallback
+      .filter((fb) => !topHeroTitles.has(fb.title))
+      .map((s) => ({ ...s, slug: undefined }));
+
+    return [...moreDbArticles, ...remainingFallbacks];
+  }, [dbArticles, heroLead, heroLeftTop, heroLeftBottom, heroRightTop, heroRightBottom]);
 
   const totalPages = Math.ceil(allMoreArticles.length / itemsPerPage);
   const currentArticles = allMoreArticles.slice(
@@ -161,7 +184,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       />
 
       {/* 2. Category Title Banner */}
-      <div className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 pt-6 sm:pt-8 pb-6 w-full text-center">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-6 sm:pt-8 pb-6 w-full text-center">
         {/* Category Heading matching Image 5 slice 1 */}
         <h1 className="font-serif font-black text-3xl sm:text-4xl md:text-5xl text-neutral-900 tracking-tight">
           {categoryTitle}
@@ -169,7 +192,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       </div>
 
       {/* 4. Section 1: Hero 5-Story Grid matching Image 1 */}
-      <section className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 pb-10 w-full">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pb-10 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* Left Column: 2 Stacked Stories (lg:col-span-3) */}
           <div className="lg:col-span-3 flex flex-col space-y-6">
@@ -183,10 +206,10 @@ export default function CategoryPage({ params }: CategoryPageProps) {
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
-              <h2 className="font-serif font-bold text-base sm:text-[17px] text-neutral-900 group-hover:underline leading-snug">
+              <h2 className="font-serif font-bold text-base sm:text-[17px] text-neutral-900 group-hover:underline leading-snug line-clamp-2 sm:line-clamp-3">
                 {heroLeftTop.title}
               </h2>
-              <p className="font-serif text-[12.5px] text-neutral-600 mt-2 leading-relaxed">
+              <p className="font-serif text-[12.5px] text-neutral-600 mt-2 leading-relaxed line-clamp-2 sm:line-clamp-3">
                 {heroLeftTop.summary}
               </p>
             </article>
@@ -202,10 +225,10 @@ export default function CategoryPage({ params }: CategoryPageProps) {
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>
-                <h2 className="font-serif font-bold text-base sm:text-[17px] text-neutral-900 group-hover:underline leading-snug">
+                <h2 className="font-serif font-bold text-base sm:text-[17px] text-neutral-900 group-hover:underline leading-snug line-clamp-2 sm:line-clamp-3">
                   {heroLeftBottom.title}
                 </h2>
-                <p className="font-serif text-[12.5px] text-neutral-600 mt-2 leading-relaxed">
+                <p className="font-serif text-[12.5px] text-neutral-600 mt-2 leading-relaxed line-clamp-2 sm:line-clamp-3">
                   {heroLeftBottom.summary}
                 </p>
               </article>
@@ -224,10 +247,10 @@ export default function CategoryPage({ params }: CategoryPageProps) {
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
-              <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-[34px] text-neutral-900 group-hover:underline leading-[1.2] mt-1">
+              <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-[34px] text-neutral-900 group-hover:underline leading-[1.2] mt-1 line-clamp-3">
                 {heroLead.title}
               </h2>
-              <p className="font-serif text-[14px] sm:text-[15px] text-neutral-600 mt-3 leading-relaxed max-w-xl mx-auto">
+              <p className="font-serif text-[14px] sm:text-[15px] text-neutral-600 mt-3 leading-relaxed max-w-xl mx-auto line-clamp-3">
                 {heroLead.summary}
               </p>
             </article>
@@ -245,10 +268,10 @@ export default function CategoryPage({ params }: CategoryPageProps) {
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
-              <h2 className="font-serif font-bold text-base sm:text-[17px] text-neutral-900 group-hover:underline leading-snug">
+              <h2 className="font-serif font-bold text-base sm:text-[17px] text-neutral-900 group-hover:underline leading-snug line-clamp-2 sm:line-clamp-3">
                 {heroRightTop.title}
               </h2>
-              <p className="font-serif text-[12.5px] text-neutral-600 mt-2 leading-relaxed">
+              <p className="font-serif text-[12.5px] text-neutral-600 mt-2 leading-relaxed line-clamp-2 sm:line-clamp-3">
                 {heroRightTop.summary}
               </p>
             </article>
@@ -264,10 +287,10 @@ export default function CategoryPage({ params }: CategoryPageProps) {
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>
-                <h2 className="font-serif font-bold text-base sm:text-[17px] text-neutral-900 group-hover:underline leading-snug">
+                <h2 className="font-serif font-bold text-base sm:text-[17px] text-neutral-900 group-hover:underline leading-snug line-clamp-2 sm:line-clamp-3">
                   {heroRightBottom.title}
                 </h2>
-                <p className="font-serif text-[12.5px] text-neutral-600 mt-2 leading-relaxed">
+                <p className="font-serif text-[12.5px] text-neutral-600 mt-2 leading-relaxed line-clamp-2 sm:line-clamp-3">
                   {heroRightBottom.summary}
                 </p>
               </article>
@@ -280,7 +303,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       <AdBanner type="placeholder" sizeText="1000 x 350" />
 
       {/* 6. Section 2: KEEPING TABS > matching Image 2 */}
-      <section className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 py-8 w-full">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full">
         {/* Section Header */}
         <div className="border-t-2 border-neutral-900 pt-2.5 mb-6 flex items-center justify-between">
           <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase flex items-center">
@@ -300,10 +323,10 @@ export default function CategoryPage({ params }: CategoryPageProps) {
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
-              <h3 className="font-serif font-bold text-xl sm:text-[22px] text-neutral-900 group-hover:underline leading-snug">
+              <h3 className="font-serif font-bold text-xl sm:text-[22px] text-neutral-900 group-hover:underline leading-snug line-clamp-2 sm:line-clamp-3">
                 {card.title}
               </h3>
-              <p className="font-serif text-[13.5px] text-neutral-600 mt-2 leading-relaxed">
+              <p className="font-serif text-[13.5px] text-neutral-600 mt-2 leading-relaxed line-clamp-3">
                 {card.summary}
               </p>
             </article>
@@ -312,7 +335,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       </section>
 
       {/* 7. Section 3: LISTEN Audio Shelf matching Image 3 */}
-      <section className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 py-6 w-full">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-6 w-full">
         <div className="border-t-2 border-neutral-900 pt-2.5 mb-5">
           <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase">
             LISTEN
@@ -384,7 +407,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
 
       {/* 9. Section 4: WATCH Video Hero matching Image 5 slice 2-3 */}
       <section className="bg-neutral-950 text-white py-10 my-4">
-        <div className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16">
           <div className="border-t border-neutral-800 pt-3 mb-6">
             <h2 className="text-xs sm:text-[13px] font-black text-neutral-300 tracking-wider uppercase">
               WATCH
@@ -466,7 +489,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       </section>
 
       {/* 10. Sponsored MarketViews Grid matching Image 4 bottom */}
-      <section className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 py-6 w-full">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-6 w-full">
         <div className="flex items-center justify-between border-t border-neutral-300 pt-3 mb-4">
           <span className="text-[10px] font-sans font-bold uppercase tracking-wider text-neutral-500">
             SPONSORED LINKS
@@ -492,7 +515,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       </section>
 
       {/* 11. Section 5: IN CASE YOU MISSED IT matching Image 4 */}
-      <section className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 py-8 w-full">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full">
         <div className="border-t-2 border-neutral-900 pt-2.5 mb-6">
           <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase">
             IN CASE YOU MISSED IT
@@ -510,10 +533,10 @@ export default function CategoryPage({ params }: CategoryPageProps) {
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
-              <h3 className="font-serif font-bold text-base sm:text-[17px] text-neutral-900 group-hover:underline leading-snug">
+              <h3 className="font-serif font-bold text-base sm:text-[17px] text-neutral-900 group-hover:underline leading-snug line-clamp-2 sm:line-clamp-3">
                 {card.title}
               </h3>
-              <p className="font-serif text-[12.5px] text-neutral-600 mt-2 leading-relaxed">
+              <p className="font-serif text-[12.5px] text-neutral-600 mt-2 leading-relaxed line-clamp-2 sm:line-clamp-3">
                 {card.summary}
               </p>
             </article>
@@ -525,7 +548,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       <AdBanner type="placeholder" sizeText="1000 x 350" />
 
       {/* 13. Section 6: MORE [CATEGORY] (10 articles per page, centered pagination with next arrow) */}
-      <section ref={moreTechRef} className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 py-8 w-full scroll-mt-20">
+      <section ref={moreTechRef} className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full scroll-mt-20">
         <div className="border-t-2 border-neutral-900 pt-2.5 mb-6">
           <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase">
             MORE {categoryTitle.toUpperCase()}
@@ -547,10 +570,10 @@ export default function CategoryPage({ params }: CategoryPageProps) {
 
               {/* Middle Column: Title & Description */}
               <div className="flex-1 pr-4 sm:pr-8">
-                <h3 className="font-serif font-bold text-lg sm:text-[19px] md:text-[20px] text-neutral-900 leading-snug group-hover:underline">
+                <h3 className="font-serif font-bold text-lg sm:text-[19px] md:text-[20px] text-neutral-900 leading-snug group-hover:underline line-clamp-2 sm:line-clamp-3">
                   {article.title}
                 </h3>
-                <p className="font-serif text-[13px] sm:text-[13.5px] text-neutral-600 mt-1.5 leading-relaxed">
+                <p className="font-serif text-[13px] sm:text-[13.5px] text-neutral-600 mt-1.5 leading-relaxed line-clamp-2 sm:line-clamp-3">
                   {article.summary}
                 </p>
               </div>

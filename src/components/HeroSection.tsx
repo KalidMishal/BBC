@@ -22,10 +22,21 @@ export default function HeroSection({
 }: HeroSectionProps) {
   const meghanStory = secondaryStories[0] || topStoriesSecondary[0];
   const eaglesNestStory = secondaryStories[1] || topStoriesSecondary[1];
-  const displayedSideStories = sideStories.slice(0, 5);
+
+  // Always ensure exactly 5 side stories by backfilling from default data if fewer than 5 are provided
+  const candidateSideStories: Article[] = [...sideStories];
+  if (candidateSideStories.length < 5) {
+    for (const fallback of topStoriesSideList) {
+      if (!candidateSideStories.some((s) => s.id === fallback.id || s.title === fallback.title)) {
+        candidateSideStories.push(fallback);
+        if (candidateSideStories.length >= 5) break;
+      }
+    }
+  }
+  const displayedSideStories: Article[] = candidateSideStories.slice(0, 5);
 
   return (
-    <section className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 pt-3 sm:pt-3.5 pb-5">
+    <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-3 sm:pt-3.5 pb-5">
       {/* 
         3-Column Grid matching media_1794046839520_42a0686b.jpg (Image 1):
         Left (~26%): Meghan Markle & Eagle's Nest cards (no divider between them)
@@ -53,7 +64,7 @@ export default function HeroSection({
             )}
 
             <div>
-              <h3 className="font-sans font-bold text-[17px] sm:text-[18px] lg:text-[16.5px] xl:text-[18px] 2xl:text-[18.5px] text-neutral-900 group-hover:underline leading-[1.2]">
+              <h3 className="font-sans font-bold text-[17px] sm:text-[18px] lg:text-[16.5px] xl:text-[18px] 2xl:text-[18.5px] text-neutral-900 group-hover:underline leading-[1.2] line-clamp-2 sm:line-clamp-3">
                 {meghanStory.title}
               </h3>
               <div className="flex items-center space-x-1.5 font-sans text-[12px] sm:text-[12.5px] text-neutral-600 font-bold uppercase tracking-wider mt-1.5 sm:mt-2">
@@ -81,7 +92,7 @@ export default function HeroSection({
             )}
 
             <div>
-              <h3 className="font-sans font-bold text-[17px] sm:text-[18px] lg:text-[16.5px] xl:text-[18px] 2xl:text-[18.5px] text-neutral-900 group-hover:underline leading-[1.2]">
+              <h3 className="font-sans font-bold text-[17px] sm:text-[18px] lg:text-[16.5px] xl:text-[18px] 2xl:text-[18.5px] text-neutral-900 group-hover:underline leading-[1.2] line-clamp-2 sm:line-clamp-3">
                 {eaglesNestStory.title}
               </h3>
               <div className="flex items-center space-x-1.5 font-sans text-[12px] sm:text-[12.5px] text-neutral-600 font-bold uppercase tracking-wider mt-1.5 sm:mt-2">
@@ -113,13 +124,13 @@ export default function HeroSection({
 
             <div className="flex-1 flex flex-col justify-between">
               <div>
-                <h2 className="text-[26px] sm:text-[31px] lg:text-[29px] xl:text-[33px] 2xl:text-[35px] font-sans font-bold text-neutral-900 group-hover:underline leading-[1.12]">
+                <h2 className="text-[26px] sm:text-[31px] lg:text-[29px] xl:text-[33px] 2xl:text-[35px] font-sans font-bold text-neutral-900 group-hover:underline leading-[1.12] line-clamp-3">
                   {leadStory.title}
                 </h2>
 
-                {leadStory.summary && (
-                  <p className="font-sans text-[14.5px] sm:text-[15.5px] lg:text-[14px] xl:text-[15px] 2xl:text-[15.5px] text-neutral-600 leading-[1.52] font-normal mt-2.5">
-                    {leadStory.summary}
+                {(leadStory.summary || leadStory.subtitle) && (
+                  <p className="font-sans text-[14.5px] sm:text-[15.5px] lg:text-[14px] xl:text-[15px] 2xl:text-[15.5px] text-neutral-600 leading-[1.52] font-normal mt-2.5 line-clamp-3">
+                    {leadStory.summary || leadStory.subtitle}
                   </p>
                 )}
               </div>
@@ -149,7 +160,7 @@ export default function HeroSection({
                   onClick={() => onArticleClick?.(story)}
                   className="group cursor-pointer flex flex-col"
                 >
-                  <h3 className="font-sans font-bold text-[18.5px] sm:text-[19.5px] lg:text-[15.5px] xl:text-[19px] 2xl:text-[21px] text-neutral-900 group-hover:underline leading-[1.2]">
+                  <h3 className="font-sans font-bold text-[18.5px] sm:text-[19.5px] lg:text-[15.5px] xl:text-[19px] 2xl:text-[21px] text-neutral-900 group-hover:underline leading-[1.2] line-clamp-2">
                     {story.title}
                   </h3>
                   <div className="flex items-center space-x-1.5 font-sans text-[12.5px] sm:text-[13px] lg:text-[11px] xl:text-[12.5px] 2xl:text-[13.5px] text-neutral-600 font-bold uppercase tracking-wider mt-1.5 xl:mt-2">

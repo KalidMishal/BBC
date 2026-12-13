@@ -154,16 +154,24 @@ export default function ProfileDrawer({
           {/* Top Header */}
           <div className="flex items-center justify-between pb-4 border-b border-gray-200">
             <div className="flex items-center gap-3 min-w-0 pr-2">
-              <div className="w-10 h-10 rounded-full overflow-hidden bg-neutral-900 border border-gray-200 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                {displayPhoto ? (
-                  <img
-                    src={displayPhoto}
-                    alt="Profile"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span>{displayName.charAt(0).toUpperCase()}</span>
-                )}
+              <div className="relative flex-shrink-0">
+                <div className="w-10 h-10 rounded-full overflow-hidden bg-neutral-900 border border-gray-200 flex items-center justify-center text-white font-bold text-sm">
+                  {displayPhoto ? (
+                    <img
+                      src={displayPhoto}
+                      alt="Profile"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span>{displayName.charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+                <span
+                  data-testid="drawer-active-status-dot"
+                  aria-label="Active user"
+                  title="Active"
+                  className="absolute bottom-0 right-0 w-3 h-3 bg-[#00be81] border-2 border-white rounded-full pointer-events-none shadow-xs"
+                />
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="font-serif font-bold text-[17px] text-[#0f0f0f] truncate leading-tight">
@@ -301,33 +309,38 @@ export default function ProfileDrawer({
             )}
 
             {isWriter && !isAlreadyInWriterDashboard && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    router.push('/writer/dashboard');
-                  }}
-                  className="w-full text-left px-2.5 py-2 rounded-md text-[15px] font-medium text-gray-800 hover:text-black hover:bg-gray-100 cursor-pointer transition-colors focus:outline-none"
-                >
-                  Writer Dashboard
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    const authorSlug = displayName.trim().toLowerCase().replace(/\s+/g, '-');
-                    if (user?.id) {
-                      router.push(`/author/${encodeURIComponent(authorSlug || String(user.id))}`);
-                    } else {
-                      router.push('/');
-                    }
-                  }}
-                  className="w-full text-left px-2.5 py-2 rounded-md text-[15px] font-medium text-gray-800 hover:text-black hover:bg-gray-100 cursor-pointer transition-colors focus:outline-none"
-                >
-                  Author Page
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  router.push('/writer/dashboard');
+                }}
+                className="w-full text-left px-2.5 py-2 rounded-md text-[15px] font-medium text-gray-800 hover:text-black hover:bg-gray-100 cursor-pointer transition-colors focus:outline-none"
+              >
+                Writer Dashboard
+              </button>
+            )}
+
+            {isWriter && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  const targetName =
+                    displayName && displayName.trim().toLowerCase() !== 'writer'
+                      ? displayName
+                      : user?.name || user?.fullName || 'Kalid Mishal';
+                  const authorSlug = targetName.trim().replace(/\s+/g, '-');
+                  router.push(
+                    authorSlug
+                      ? `/author/${encodeURIComponent(authorSlug)}`
+                      : '/author/bbc-news-staff'
+                  );
+                }}
+                className="w-full text-left px-2.5 py-2 rounded-md text-[15px] font-medium text-gray-800 hover:text-black hover:bg-gray-100 cursor-pointer transition-colors focus:outline-none"
+              >
+                Author Page
+              </button>
             )}
 
             <button

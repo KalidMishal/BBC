@@ -137,6 +137,10 @@ export const euLeadersStory: Article = {
 
 // Trending Now List matching media_1793990467065_bdb49109
 export interface TrendingItem {
+  id?: string;
+  slug?: string;
+  link?: string;
+  category?: string;
   number: string;
   title: string;
   time: string;

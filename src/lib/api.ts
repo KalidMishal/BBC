@@ -39,6 +39,7 @@ export interface HomeDataPayload {
   moreNewsVanessa: Article | null;
   moreNewsBurnham: Article | null;
   moreNewsSideList: Article[];
+  moreNewsByTab?: Record<string, Article[]>;
   humanRightsArticles: Article[];
   watchHeroCinema: Article | null;
   recentVideosList: VideoCardItem[];

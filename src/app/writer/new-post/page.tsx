@@ -1,8 +1,16 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import React, {
+  KeyboardEvent,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import ArticleSidebarAds from '../../../components/ArticleSidebarAds';
 import AuthorProfile from '../../../components/AuthorProfile';
 import { SkeletonPage, Spinner } from '../../../components/Skeletons';
 import { API_BASE_URL, resolveMediaUrl } from '../../../lib/api';
@@ -14,11 +22,7 @@ import {
   getRoleDashboardPath,
   getStoredUser,
 } from '../../../lib/auth';
-import {
-  BBC_MAIN_CATEGORIES,
-  BBC_SUBCATEGORIES_BY_MAIN,
-  getSubcategoriesForMain,
-} from '../../../data/editorialConfig';
+import { BBC_ALL_CATEGORY_OPTIONS } from '../../../data/editorialConfig';
 import { AuthUser, EditorialPost } from '../../../types';
 
 function parseStringArray(val: unknown): string[] {
@@ -27,7 +31,7 @@ function parseStringArray(val: unknown): string[] {
   }
   if (typeof val === 'string') {
     const trimmed = val.trim();
-    if (!trimmed) return [];
+    if (!trimmed || trimmed === 'null') return [];
     try {
       const parsed = JSON.parse(trimmed);
       if (Array.isArray(parsed)) {
@@ -49,6 +53,12 @@ function extractFirstImageSrc(html: string): string {
   return match?.[1] ? match[1].trim() : '';
 }
 
+function extractAllImageSrcs(html: string): string[] {
+  if (!html) return [];
+  const matches = Array.from(html.matchAll(/<img[^>]+src=["']([^"']+)["']/gi));
+  return matches.map((m) => (m[1] || '').trim()).filter(Boolean);
+}
+
 function slugPreview(title: string): string {
   const clean = (title || 'your-bbc-headline-preview')
     .toLowerCase()
@@ -59,92 +69,385 @@ function slugPreview(title: string): string {
   return clean || 'your-bbc-headline-preview';
 }
 
+interface SlashPluginItem {
+  id: string;
+  label: string;
+  description: string;
+  badge: string;
+}
+
+const SLASH_PLUGINS: SlashPluginItem[] = [
+  {
+    id: 'h2',
+    label: 'Heading 2',
+    description: 'Large section headline',
+    badge: 'H2',
+  },
+  {
+    id: 'h3',
+    label: 'Heading 3',
+    description: 'Sub-section heading',
+    badge: 'H3',
+  },
+  {
+    id: 'quote',
+    label: 'Pull Quote',
+    description: 'Highlighted editorial quote',
+    badge: '“ ”',
+  },
+  {
+    id: 'ul',
+    label: 'Bullet List',
+    description: 'Unordered bulleted points',
+    badge: '•',
+  },
+  {
+    id: 'ol',
+    label: 'Numbered List',
+    description: 'Ordered step-by-step list',
+    badge: '1.',
+  },
+  {
+    id: 'image',
+    label: 'Insert Image',
+    description: 'Upload or embed article photo',
+    badge: 'IMG',
+  },
+  {
+    id: 'code',
+    label: 'Code / Note Block',
+    description: 'Monospace formatted block',
+    badge: '</>',
+  },
+  {
+    id: 'divider',
+    label: 'Divider Line',
+    description: 'Horizontal story separator',
+    badge: '—',
+  },
+];
+
 function WriterNewPostContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-
   const urlMode = searchParams.get('mode') || 'new';
-  const urlPostId = searchParams.get('id') || '';
+  const urlPostId = searchParams.get('id') || searchParams.get('idx') || '';
 
   const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
-
-  const [postId, setPostId] = useState<string>(urlPostId);
+  const [loadingExisting, setLoadingExisting] = useState<boolean>(
+    Boolean(urlPostId && urlMode !== 'new')
+  );
   const loadedPostIdRef = useRef<string>('');
-  const [loadingExisting, setLoadingExisting] = useState<boolean>(Boolean(urlPostId));
+  const [postId, setPostId] = useState<string>(urlPostId);
 
-  // Core article fields
+  // Core Post Fields
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
-  const [editorHtml, setEditorHtml] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
-  const [mainCategory, setMainCategory] = useState<string>(BBC_MAIN_CATEGORIES[0]);
+  const [coverImageUrl, setCoverImageUrl] = useState('');
+  const [mainCategory, setMainCategory] = useState<string>(
+    BBC_ALL_CATEGORY_OPTIONS[0]
+  );
   const [selectedSubCats, setSelectedSubCats] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
-  const [readDuration, setReadDuration] = useState<string>('5');
+  const [readDuration, setReadDuration] = useState('5');
+  const [rejectionNote, setRejectionNote] = useState('');
 
-  // SEO fields
+  // SEO State
   const [cardSummary, setCardSummary] = useState('');
   const [focusKeyword, setFocusKeyword] = useState('');
   const [metaDescription, setMetaDescription] = useState('');
-  const [rejectionNote, setRejectionNote] = useState('');
+  const [editedCardSummary, setEditedCardSummary] = useState(false);
+  const [editedFocusKeyword, setEditedFocusKeyword] = useState(false);
+  const [editedMetaDescription, setEditedMetaDescription] = useState(false);
 
-  // UI state
-  const [sidebarTab, setSidebarTab] = useState<'DETAILS' | 'SEO'>('DETAILS');
-  const [subCatSearch, setSubCatSearch] = useState('');
-  const [showAllSubCats, setShowAllSubCats] = useState(false);
-  const [isPreview, setIsPreview] = useState(false);
-  const [isSaving, setIsSaving] = useState<'draft' | 'pending' | null>(null);
-  const [bannerMessage, setBannerMessage] = useState<{
+  // UI & Studio State
+  const [activeTab, setActiveTab] = useState<'DETAILS' | 'SEO'>('DETAILS');
+  const [isSidebarVisible, setIsSidebarVisible] = useState(true);
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [previewContent, setPreviewContent] = useState('');
+  const [isEditorEmpty, setIsEditorEmpty] = useState(true);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [toast, setToast] = useState<{
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Image modal & editor DOM refs
+  // Editor & Formatting State
   const editorRef = useRef<HTMLDivElement>(null);
-  const coverInputRef = useRef<HTMLInputElement>(null);
-  const modalImageInputRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  const subtitleRef = useRef<HTMLTextAreaElement>(null);
+  const [activeFormats, setActiveFormats] = useState({
+    bold: false,
+    italic: false,
+    underline: false,
+    ul: false,
+    ol: false,
+    blockquote: false,
+    pre: false,
+  });
 
-  const [isUploadingCover, setIsUploadingCover] = useState(false);
-  const [imageModalOpen, setImageModalOpen] = useState(false);
-  const [modalImageUrl, setModalImageUrl] = useState('');
-  const [modalCaption, setModalCaption] = useState('');
-  const [modalAltText, setModalAltText] = useState('');
-  const [modalSetAsCover, setModalSetAsCover] = useState(true);
-  const [isUploadingInline, setIsUploadingInline] = useState(false);
-
-  const [linkModalOpen, setLinkModalOpen] = useState(false);
-  const [linkUrlInput, setLinkUrlInput] = useState('https://');
-  const [linkTextInput, setLinkTextInput] = useState('');
+  // Saved cursor range
   const savedRangeRef = useRef<Range | null>(null);
 
-  // Selected inline figure toolbar
-  const [selectedFigure, setSelectedFigure] = useState<HTMLElement | null>(null);
+  // Link Modal State
+  const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
+  const [linkUrlInput, setLinkUrlInput] = useState('https://');
+  const [linkTextInput, setLinkTextInput] = useState('');
 
-  // Undo / Redo
-  const undoStackRef = useRef<string[]>(['']);
-  const historyIndexRef = useRef<number>(0);
+  // Image Modal State
+  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const [isInsertingImage, setIsInsertingImage] = useState(false);
+  const [isEditingImage, setIsEditingImage] = useState(false);
+  const [modalImageUrl, setModalImageUrl] = useState('');
+  const [imageFileName, setImageFileName] = useState('');
+  const [imageCaption, setImageCaption] = useState('');
+  const [imageKeywords, setImageKeywords] = useState<string[]>([]);
+  const [imageKeywordInput, setImageKeywordInput] = useState('');
+  const [imageCredit, setImageCredit] = useState('');
+  const [isUploadingCloud, setIsUploadingCloud] = useState(false);
+  const [uploadedCloudSuccessMsg, setUploadedCloudSuccessMsg] = useState('');
+  const [imageSize, setImageSize] = useState('Full-Width (100%)');
+  const [imageAlignment, setImageAlignment] = useState('Center (No Wrap)');
 
-  const pushHistory = useCallback((html: string) => {
-    const stack = undoStackRef.current;
-    const idx = historyIndexRef.current;
-    if (stack[idx] === html) return;
-    const nextStack = stack.slice(0, idx + 1);
-    nextStack.push(html);
-    if (nextStack.length > 60) nextStack.shift();
-    undoStackRef.current = nextStack;
-    historyIndexRef.current = nextStack.length - 1;
+  // Selected figure & floating image edit toolbar
+  const selectedFigureRef = useRef<HTMLElement | null>(null);
+  const draggedFigureRef = useRef<HTMLElement | null>(null);
+  const editingFigureRef = useRef<HTMLElement | null>(null);
+  const hasSeparateManualCoverRef = useRef<boolean>(false);
+  const imageToolbarRef = useRef<HTMLDivElement>(null);
+  const [hasSelectedFigure, setHasSelectedFigure] = useState(false);
+  const [figurePosition, setFigurePosition] = useState<{
+    top: number;
+    left: number;
+    transform: string;
+  }>({
+    top: 0,
+    left: 0,
+    transform: 'translateX(-50%)',
+  });
+  const [selectedSizeKey, setSelectedSizeKey] = useState<'S' | 'M' | 'FULL'>(
+    'M'
+  );
+  const [selectedAlignKey, setSelectedAlignKey] = useState<
+    'LEFT' | 'CENTER' | 'RIGHT'
+  >('CENTER');
+
+  // Slash command "/" plugin menu state
+  const [slashMenuOpen, setSlashMenuOpen] = useState(false);
+  const [slashQuery, setSlashQuery] = useState('');
+  const [slashIndex, setSlashIndex] = useState(0);
+  const [slashCoords, setSlashCoords] = useState({ top: 64, left: 32 });
+
+  const showToast = useCallback(
+    (text: string, type: 'success' | 'error' = 'success') => {
+      setToast({ type, text });
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = setTimeout(() => setToast(null), 3500);
+    },
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
   }, []);
 
-  const syncEditorContent = useCallback(() => {
-    if (!editorRef.current) return;
-    const html = editorRef.current.innerHTML;
-    setEditorHtml(html);
-    pushHistory(html);
-  }, [pushHistory]);
+  // Hide sidebar by default on small viewports
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      const id = window.requestAnimationFrame(() => setIsSidebarVisible(false));
+      return () => window.cancelAnimationFrame(id);
+    }
+  }, []);
 
-  // Auth check & load existing post if editing
+  const resizeHeaderTextareas = useCallback(() => {
+    if (titleRef.current) {
+      titleRef.current.style.height = 'auto';
+      titleRef.current.style.height = `${titleRef.current.scrollHeight}px`;
+    }
+    if (subtitleRef.current) {
+      subtitleRef.current.style.height = 'auto';
+      subtitleRef.current.style.height = `${subtitleRef.current.scrollHeight}px`;
+    }
+  }, []);
+
+  // Auto-resize title & subtitle textareas on value change, sidebar toggle, viewport resize, and font load
+  useEffect(() => {
+    resizeHeaderTextareas();
+  }, [title, subtitle, isSidebarVisible, resizeHeaderTextareas]);
+
+  useEffect(() => {
+    const handleResize = () => resizeHeaderTextareas();
+    window.addEventListener('resize', handleResize);
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(handleResize).catch(() => {});
+    }
+    return () => window.removeEventListener('resize', handleResize);
+  }, [resizeHeaderTextareas]);
+
+  // Remove mainCategory from selectedSubCats if switched to match it
+  useEffect(() => {
+    if (
+      selectedSubCats.some(
+        (c) => c.toLowerCase() === mainCategory.toLowerCase()
+      )
+    ) {
+      const id = window.requestAnimationFrame(() => {
+        setSelectedSubCats((prev) =>
+          prev.filter((c) => c.toLowerCase() !== mainCategory.toLowerCase())
+        );
+      });
+      return () => window.cancelAnimationFrame(id);
+    }
+  }, [mainCategory, selectedSubCats]);
+
+  const computeCleanEditorHtml = useCallback((): string => {
+    if (!editorRef.current) return '';
+    const imgs = editorRef.current.querySelectorAll('img');
+    const oldStyles = Array.from(imgs).map((img) => ({
+      outline: img.style.outline,
+      outlineOffset: img.style.outlineOffset,
+    }));
+    const figures = editorRef.current.querySelectorAll('figure');
+    const oldPE = Array.from(figures).map(
+      (f) => (f as HTMLElement).style.pointerEvents
+    );
+
+    imgs.forEach((img) => {
+      img.style.outline = '';
+      img.style.outlineOffset = '';
+    });
+    figures.forEach((f) => {
+      (f as HTMLElement).style.pointerEvents = '';
+    });
+
+    const cleanHtml = editorRef.current.innerHTML.replace(
+      /pointer-events:\s*(none|auto);?/gi,
+      ''
+    );
+
+    imgs.forEach((img, idx) => {
+      if (oldStyles[idx]?.outline) {
+        img.style.outline = oldStyles[idx].outline;
+        img.style.outlineOffset = oldStyles[idx].outlineOffset;
+      }
+    });
+    figures.forEach((f, idx) => {
+      if (oldPE[idx]) {
+        (f as HTMLElement).style.pointerEvents = oldPE[idx];
+      }
+    });
+
+    return cleanHtml;
+  }, []);
+
+  const autoGenerateSEO = useCallback(
+    (force = false) => {
+      let text = '';
+      if (editorRef.current) {
+        const tempNode = editorRef.current.cloneNode(true) as HTMLElement;
+        tempNode.querySelectorAll('figcaption').forEach((el) => el.remove());
+        tempNode
+          .querySelectorAll('p, h1, h2, h3, h4, blockquote, pre, li, div, br')
+          .forEach((el) => {
+            if (el.tagName === 'BR') {
+              el.replaceWith(document.createTextNode(' '));
+            } else {
+              el.append(document.createTextNode(' '));
+            }
+          });
+        const editorText = (tempNode.textContent || '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (editorText) text = editorText;
+      }
+      const snippetBase = text || subtitle.trim();
+      const metaDesc =
+        snippetBase.length > 155
+          ? `${snippetBase.substring(0, 155)}...`
+          : snippetBase;
+      const snippet =
+        snippetBase.length > 350
+          ? `${snippetBase.substring(0, 350)}...`
+          : snippetBase;
+
+      let generatedKeyword = '';
+      if (title.trim()) {
+        const words = title.trim().split(/\s+/).filter(Boolean);
+        generatedKeyword = words
+          .slice(0, 2)
+          .join(' ')
+          .replace(/'s/g, '')
+          .replace(/[^a-zA-Z0-9 ]/g, '');
+      }
+
+      if (force) {
+        setCardSummary(snippet);
+        setMetaDescription(metaDesc);
+        setFocusKeyword(generatedKeyword);
+        setEditedCardSummary(false);
+        setEditedMetaDescription(false);
+        setEditedFocusKeyword(false);
+        showToast('SEO metadata generated from article');
+      } else {
+        if (!editedCardSummary && snippet) setCardSummary(snippet);
+        if (!editedMetaDescription && snippet) setMetaDescription(snippet);
+        if (!editedFocusKeyword && generatedKeyword)
+          setFocusKeyword(generatedKeyword);
+      }
+    },
+    [
+      title,
+      subtitle,
+      editedCardSummary,
+      editedMetaDescription,
+      editedFocusKeyword,
+      showToast,
+    ]
+  );
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => autoGenerateSEO(false));
+    return () => window.cancelAnimationFrame(id);
+  }, [title, subtitle, autoGenerateSEO]);
+
+  const checkFormats = useCallback(() => {
+    if (typeof document !== 'undefined') {
+      try {
+        const blockVal = (
+          document.queryCommandValue('formatBlock') || ''
+        ).toLowerCase();
+        setActiveFormats({
+          bold: document.queryCommandState('bold'),
+          italic: document.queryCommandState('italic'),
+          underline: document.queryCommandState('underline'),
+          ul: document.queryCommandState('insertUnorderedList'),
+          ol: document.queryCommandState('insertOrderedList'),
+          blockquote: blockVal === 'blockquote',
+          pre: blockVal === 'pre',
+        });
+      } catch {
+        // Ignore queryCommandState errors when focus is elsewhere
+      }
+    }
+    if (editorRef.current) {
+      const hasText = editorRef.current.innerText.trim().length > 0;
+      const hasImgs = editorRef.current.querySelectorAll('img').length > 0;
+      setIsEditorEmpty(!hasText && !hasImgs);
+      if (!hasSeparateManualCoverRef.current) {
+        const firstImg = editorRef.current.querySelector('img');
+        setCoverImageUrl(firstImg ? firstImg.getAttribute('src') || firstImg.src : '');
+      }
+    }
+    autoGenerateSEO(false);
+  }, [autoGenerateSEO]);
+
+  // Auth check & load post when editing
   useEffect(() => {
     const token = getAuthToken();
     const stored = getStoredUser();
@@ -159,21 +462,22 @@ function WriterNewPostContent() {
       return;
     }
 
-    setUser(stored);
-    setAuthChecked(true);
+    const frameId = window.requestAnimationFrame(() => {
+      setUser(stored);
+      setAuthChecked(true);
+    });
 
-    if (!urlPostId) {
-      setLoadingExisting(false);
-      return;
+    if (!urlPostId || urlMode === 'new') {
+      window.requestAnimationFrame(() => setLoadingExisting(false));
+      return () => window.cancelAnimationFrame(frameId);
     }
 
     if (loadedPostIdRef.current === urlPostId) {
-      setLoadingExisting(false);
-      return;
+      window.requestAnimationFrame(() => setLoadingExisting(false));
+      return () => window.cancelAnimationFrame(frameId);
     }
 
     loadedPostIdRef.current = urlPostId;
-    setLoadingExisting(true);
     fetch(`${API_BASE_URL}/posts/${encodeURIComponent(urlPostId)}`, {
       headers: authHeaders(),
       cache: 'no-store',
@@ -200,10 +504,11 @@ function WriterNewPostContent() {
           post.mainCategory ||
           post.main_category ||
           post.category ||
-          BBC_MAIN_CATEGORIES[0];
-        const validMain = BBC_MAIN_CATEGORIES.includes(resolvedMain)
-          ? resolvedMain
-          : BBC_MAIN_CATEGORIES[0];
+          BBC_ALL_CATEGORY_OPTIONS[0];
+        const matchedMainOption = BBC_ALL_CATEGORY_OPTIONS.find(
+          (c) => c.toLowerCase() === resolvedMain.toLowerCase()
+        );
+        const validMain = matchedMainOption || BBC_ALL_CATEGORY_OPTIONS[0];
         setMainCategory(validMain);
 
         const subs = parseStringArray(post.sub_categories).filter(
@@ -212,423 +517,1102 @@ function WriterNewPostContent() {
         setSelectedSubCats(subs.slice(0, 5));
 
         setTags(parseStringArray(post.tags).slice(0, 8));
-        setCardSummary(
-          post.cardSummary || post.card_summary || post.summary || ''
-        );
-        setFocusKeyword(post.focusKeyword || post.focus_keyword || '');
-        setMetaDescription(post.metaDescription || post.meta_description || '');
+        const loadedCard =
+          post.cardSummary || post.card_summary || post.summary || '';
+        const loadedKw = post.focusKeyword || post.focus_keyword || '';
+        const loadedMeta = post.metaDescription || post.meta_description || '';
+        if (loadedCard) {
+          setCardSummary(loadedCard);
+          setEditedCardSummary(true);
+        }
+        if (loadedKw) {
+          setFocusKeyword(loadedKw);
+          setEditedFocusKeyword(true);
+        }
+        if (loadedMeta) {
+          setMetaDescription(loadedMeta);
+          setEditedMetaDescription(true);
+        }
+
         setReadDuration(String(post.readDuration || post.read_duration || 5));
-        setImageUrl(post.imageUrl || post.image_url || '');
+        const loadedCover = post.imageUrl || post.image_url || '';
+        const loadedHtml = (post.content || '').replace(
+          /pointer-events:\s*(none|auto);?/gi,
+          ''
+        );
+        const resolvedLoadedCover = loadedCover
+          ? resolveMediaUrl(loadedCover)
+          : '';
+        const loadedInlineSrcs = extractAllImageSrcs(loadedHtml).map((src) =>
+          resolveMediaUrl(src)
+        );
+        hasSeparateManualCoverRef.current = Boolean(
+          resolvedLoadedCover && !loadedInlineSrcs.includes(resolvedLoadedCover)
+        );
+        setCoverImageUrl(loadedCover);
         if (post.status === 'rejected') {
           setRejectionNote(post.rejection_reason || post.rejectionReason || '');
         } else {
           setRejectionNote('');
         }
-
-        const html = post.content || '';
-        setEditorHtml(html);
-        undoStackRef.current = [html];
-        historyIndexRef.current = 0;
-        if (editorRef.current) {
-          editorRef.current.innerHTML = html;
-        }
+        window.requestAnimationFrame(() => {
+          if (editorRef.current) {
+            editorRef.current.innerHTML = loadedHtml || '<p><br></p>';
+          }
+          setPreviewContent(loadedHtml);
+          setIsEditorEmpty(
+            (!loadedHtml || loadedHtml.replace(/<[^>]+>/g, '').trim() === '') &&
+              !loadedHtml?.includes('<img')
+          );
+        });
       })
       .catch((err: Error) => {
-        setBannerMessage({
-          type: 'error',
-          text: err.message || 'Failed to load existing article.',
-        });
+        showToast(err.message || 'Failed to load existing draft', 'error');
       })
       .finally(() => {
         setLoadingExisting(false);
       });
-  }, [router, urlPostId]);
 
-  // Keep contentEditable populated when returning from Preview Mode
+    return () => window.cancelAnimationFrame(frameId);
+  }, [router, urlPostId, urlMode, showToast]);
+
+  // Ensure editor defaults & paragraph separator
   useEffect(() => {
-    if (!isPreview && editorRef.current && editorRef.current.innerHTML !== editorHtml) {
-      editorRef.current.innerHTML = editorHtml;
+    if (!authChecked || loadingExisting) return;
+    try {
+      document.execCommand('defaultParagraphSeparator', false, 'p');
+    } catch {
+      // Ignore if unsupported
     }
-  }, [isPreview, editorHtml]);
-
-  const handleUndo = () => {
-    if (historyIndexRef.current <= 0 || !editorRef.current) return;
-    historyIndexRef.current -= 1;
-    const prevHtml = undoStackRef.current[historyIndexRef.current] ?? '';
-    editorRef.current.innerHTML = prevHtml;
-    setEditorHtml(prevHtml);
-  };
-
-  const handleRedo = () => {
-    if (
-      historyIndexRef.current >= undoStackRef.current.length - 1 ||
-      !editorRef.current
-    ) {
-      return;
+    if (editorRef.current && editorRef.current.innerHTML === '') {
+      editorRef.current.innerHTML = '<p><br></p>';
     }
-    historyIndexRef.current += 1;
-    const nextHtml = undoStackRef.current[historyIndexRef.current] ?? '';
-    editorRef.current.innerHTML = nextHtml;
-    setEditorHtml(nextHtml);
-  };
+  }, [authChecked, loadingExisting]);
 
-  const execCmd = (command: string, value?: string) => {
+  // Keep contentEditable synced when toggling out of preview
+  useEffect(() => {
+    if (!isPreviewMode && editorRef.current && previewContent) {
+      if (
+        editorRef.current.innerHTML !== previewContent &&
+        editorRef.current.innerHTML === '<p><br></p>'
+      ) {
+        editorRef.current.innerHTML = previewContent;
+      }
+    }
+  }, [isPreviewMode, previewContent]);
+
+  const computeFigureToolbarPosition = useCallback((figure: HTMLElement) => {
+    if (!editorRef.current) return;
+    const imgEl = figure.querySelector('img');
+    const targetRect = (imgEl || figure).getBoundingClientRect();
+    const figureRect = figure.getBoundingClientRect();
+    const editorRect = editorRef.current.getBoundingClientRect();
+
+    const toolbarEl = imageToolbarRef.current;
+    const toolbarW =
+      toolbarEl?.offsetWidth && toolbarEl.offsetWidth > 0
+        ? toolbarEl.offsetWidth
+        : Math.min(430, window.innerWidth - 16);
+    const vw = window.innerWidth;
+
+    const fl = figure.style.float || '';
+    let left = targetRect.left + targetRect.width / 2;
+    let transform = 'translateX(-50%)';
+
+    if (fl === 'left') {
+      // Align Left (Wrap Text): start flush at image left edge without overflowing box
+      transform = 'none';
+      left = Math.max(8, Math.min(targetRect.left, vw - toolbarW - 8));
+    } else if (fl === 'right') {
+      // Align Right (Wrap Text): end flush at image right edge without overflowing box
+      transform = 'translateX(-100%)';
+      left = Math.min(vw - 8, Math.max(toolbarW + 8, targetRect.right));
+    } else {
+      // Align Center: center over image while staying within editor/viewport bounds
+      transform = 'translateX(-50%)';
+      const halfW = toolbarW / 2;
+      const rawCenter = targetRect.left + targetRect.width / 2;
+      const safeMin = Math.max(halfW + 8, editorRect.left + halfW + 8);
+      const safeMax = Math.min(vw - halfW - 8, editorRect.right - halfW - 8);
+      left =
+        safeMin <= safeMax
+          ? Math.max(safeMin, Math.min(rawCenter, safeMax))
+          : vw / 2;
+    }
+
+    const preferredTop = figureRect.top - 54;
+    const top =
+      preferredTop >= 68
+        ? preferredTop
+        : Math.min(window.innerHeight - 60, figureRect.bottom + 10);
+    setFigurePosition({ top, left, transform });
+
+    const w = figure.style.width || '';
+    setSelectedSizeKey(w === '100%' ? 'FULL' : w === '250px' ? 'S' : 'M');
+    setSelectedAlignKey(
+      fl === 'left' ? 'LEFT' : fl === 'right' ? 'RIGHT' : 'CENTER'
+    );
+  }, []);
+
+  const syncSelectedFigureOutline = useCallback(
+    (targetFigure: HTMLElement | null) => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      const figures = editor.querySelectorAll('figure');
+      figures.forEach((f) => {
+        const img = f.querySelector('img');
+        if (img) {
+          if (f === targetFigure) {
+            img.style.outline = '2px solid #3b82f6';
+            img.style.outlineOffset = '2px';
+          } else {
+            img.style.outline = 'none';
+          }
+        }
+      });
+    },
+    []
+  );
+
+  const selectFigure = useCallback(
+    (figure: HTMLElement | null) => {
+      if (figure) {
+        figure.setAttribute('draggable', 'true');
+        figure.style.cursor = 'grab';
+        const innerImg = figure.querySelector('img');
+        if (innerImg) {
+          innerImg.setAttribute('draggable', 'true');
+        }
+      }
+      selectedFigureRef.current = figure;
+      setHasSelectedFigure(Boolean(figure));
+      syncSelectedFigureOutline(figure);
+      if (figure) {
+        computeFigureToolbarPosition(figure);
+      }
+    },
+    [computeFigureToolbarPosition, syncSelectedFigureOutline]
+  );
+
+  // Restore pointer-events on figures cleanly on unmount
+  useEffect(() => {
+    const editor = editorRef.current;
+    return () => {
+      if (!editor) return;
+      editor.querySelectorAll('figure').forEach((f) => {
+        (f as HTMLElement).style.pointerEvents = 'auto';
+      });
+    };
+  }, []);
+
+  // Track or hide floating image toolbar on scroll so it stays anchored without colliding with sticky bars
+  useEffect(() => {
+    if (!hasSelectedFigure) return;
+    const handleScroll = () => {
+      if (isImageModalOpen) return;
+      const fig = selectedFigureRef.current;
+      if (!fig) {
+        selectFigure(null);
+        return;
+      }
+      const rect = fig.getBoundingClientRect();
+      if (rect.bottom < 120 || rect.top > window.innerHeight - 20) {
+        selectFigure(null);
+        return;
+      }
+      computeFigureToolbarPosition(fig);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [
+    hasSelectedFigure,
+    isImageModalOpen,
+    selectFigure,
+    computeFigureToolbarPosition,
+  ]);
+
+  // Re-measure floating image toolbar position once mounted or when alignment/size/sidebar/viewport changes
+  useEffect(() => {
+    if (!hasSelectedFigure) return;
+    const updatePos = () => {
+      if (selectedFigureRef.current) {
+        computeFigureToolbarPosition(selectedFigureRef.current);
+      }
+    };
+    const frameId = window.requestAnimationFrame(updatePos);
+    const timerId = window.setTimeout(updatePos, 50);
+    window.addEventListener('resize', updatePos);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(timerId);
+      window.removeEventListener('resize', updatePos);
+    };
+  }, [
+    hasSelectedFigure,
+    selectedAlignKey,
+    selectedSizeKey,
+    isSidebarVisible,
+    computeFigureToolbarPosition,
+  ]);
+
+  const execCommand = (command: string, value?: string) => {
     if (!editorRef.current) return;
     editorRef.current.focus();
     document.execCommand(command, false, value);
-    syncEditorContent();
+    checkFormats();
   };
 
-  const saveCurrentSelection = () => {
-    const sel = window.getSelection();
-    if (sel && sel.rangeCount > 0) {
-      savedRangeRef.current = sel.getRangeAt(0).cloneRange();
-      return sel.toString();
+  const saveRangeNow = () => {
+    const selection = window.getSelection();
+    if (
+      selection &&
+      selection.rangeCount > 0 &&
+      editorRef.current?.contains(selection.anchorNode)
+    ) {
+      savedRangeRef.current = selection.getRangeAt(0).cloneRange();
+      return selection.toString();
     }
     return '';
   };
 
-  const restoreSelection = () => {
-    const sel = window.getSelection();
-    if (sel && savedRangeRef.current) {
-      sel.removeAllRanges();
-      sel.addRange(savedRangeRef.current);
-    }
-  };
-
-  const openLinkModal = () => {
-    const selectedText = saveCurrentSelection();
+  const handleOpenLinkModal = () => {
+    const selectedText = saveRangeNow();
     setLinkTextInput(selectedText);
     setLinkUrlInput('https://');
-    setLinkModalOpen(true);
+    setIsLinkModalOpen(true);
   };
 
-  const handleInsertLink = (e: React.FormEvent) => {
+  const handleApplyLink = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editorRef.current) return;
-    const href = linkUrlInput.trim();
-    if (!href) return;
+    const rawHref = linkUrlInput.trim();
+    if (!rawHref || !editorRef.current) return;
+    const href = /^https?:\/\//i.test(rawHref) ? rawHref : `https://${rawHref}`;
+
     editorRef.current.focus();
-    restoreSelection();
-    const sel = window.getSelection();
-    if (sel && sel.toString().trim().length > 0) {
-      document.execCommand('createLink', false, href);
+    const selection = window.getSelection();
+    if (savedRangeRef.current && selection) {
+      selection.removeAllRanges();
+      selection.addRange(savedRangeRef.current);
+    }
+
+    if (selection && selection.toString().trim().length > 0) {
+      const dummyUrl = 'https://bbc-temp-link.invalid/';
+      document.execCommand('createLink', false, dummyUrl);
+      const links = editorRef.current.querySelectorAll(`a[href="${dummyUrl}"]`);
+      links.forEach((a) => {
+        (a as HTMLAnchorElement).href = href;
+        (a as HTMLAnchorElement).target = '_blank';
+        (a as HTMLAnchorElement).rel = 'noopener noreferrer';
+      });
     } else {
-      const label = linkTextInput.trim() || href;
+      const label = (linkTextInput.trim() || href)
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
       document.execCommand(
         'insertHTML',
         false,
         `<a href="${href.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer">${label}</a>`
       );
     }
-    setLinkModalOpen(false);
-    syncEditorContent();
+
+    setIsLinkModalOpen(false);
+    checkFormats();
   };
 
-  const handleToggleDropcap = () => {
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0 || !editorRef.current) return;
-    let node: Node | null = sel.anchorNode;
-    while (node && node !== editorRef.current) {
-      if (node instanceof HTMLElement && /^(P|DIV|BLOCKQUOTE)$/i.test(node.tagName)) {
-        const hasDrop = node.querySelector('span.bbc-dropcap');
-        if (hasDrop) {
-          hasDrop.replaceWith(document.createTextNode(hasDrop.textContent || ''));
-        } else {
-          const text = node.textContent || '';
-          if (text.trim().length > 0) {
-            const firstChar = text.trim().charAt(0);
-            const restHtml = node.innerHTML.replace(/^\s*[^<\s]/, '');
-            node.innerHTML = `<span class="bbc-dropcap">${firstChar}</span>${restHtml}`;
-          }
+  const getCurrentFontSizeIndex = (): number => {
+    const baseSize = parseInt(document.queryCommandValue('fontSize'), 10) || 3;
+    if (baseSize === 7) {
+      const selection = window.getSelection();
+      if (selection && selection.rangeCount > 0) {
+        let parent = selection.anchorNode?.parentElement || null;
+        while (parent && parent.tagName !== 'FONT' && parent.tagName !== 'DIV') {
+          parent = parent.parentElement;
         }
-        syncEditorContent();
-        return;
+        if (parent && parent.tagName === 'FONT') {
+          const px = parent.style.fontSize;
+          if (px === '64px') return 8;
+          if (px === '80px') return 9;
+          if (px === '96px') return 10;
+          if (px === '112px') return 11;
+          if (px === '128px') return 12;
+        }
       }
-      node = node.parentNode;
+    }
+    return baseSize;
+  };
+
+  const applyDropCapStyling = (font: HTMLFontElement, newSize: number) => {
+    const pxMap: Record<number, { size: string; pad: string; top: string }> = {
+      8: { size: '64px', pad: '8px', top: '4px' },
+      9: { size: '80px', pad: '8px', top: '4px' },
+      10: { size: '96px', pad: '8px', top: '4px' },
+      11: { size: '112px', pad: '8px', top: '4px' },
+      12: { size: '128px', pad: '10px', top: '6px' },
+    };
+    const cfg = pxMap[newSize];
+    if (!cfg) return;
+    font.style.fontSize = cfg.size;
+    font.style.float = 'left';
+    font.style.lineHeight = '0.85';
+    font.style.paddingRight = cfg.pad;
+    font.style.marginTop = cfg.top;
+  };
+
+  const handleIncreaseFontSize = () => {
+    const currentSize = getCurrentFontSizeIndex();
+    if (currentSize < 12) {
+      const newSize = currentSize + 1;
+      execCommand('fontSize', newSize <= 7 ? newSize.toString() : '7');
+      if (newSize > 7) {
+        window.setTimeout(() => {
+          const selection = window.getSelection();
+          if (selection && selection.rangeCount > 0) {
+            let node: Node | null = selection.anchorNode;
+            let fontNode: HTMLFontElement | null = null;
+            while (node && node !== editorRef.current) {
+              if (
+                node.nodeName === 'FONT' &&
+                (node as HTMLFontElement).size === '7'
+              ) {
+                fontNode = node as HTMLFontElement;
+                break;
+              }
+              node = node.parentNode;
+            }
+            if (fontNode) applyDropCapStyling(fontNode, newSize);
+          }
+        }, 10);
+      }
     }
   };
 
-  // Image upload helper (Canvas -> WebP -> /api/upload)
-  const uploadArticleImageFile = async (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 1400;
-          let width = img.width;
-          let height = img.height;
+  const handleDecreaseFontSize = () => {
+    const currentSize = getCurrentFontSizeIndex();
+    if (currentSize > 1) {
+      const newSize = currentSize - 1;
+      execCommand('fontSize', newSize <= 7 ? newSize.toString() : '7');
+      window.setTimeout(() => {
+        const selection = window.getSelection();
+        if (selection && selection.rangeCount > 0) {
+          let node: Node | null = selection.anchorNode;
+          let fontNode: HTMLFontElement | null = null;
+          while (node && node !== editorRef.current) {
+            if (node.nodeName === 'FONT') {
+              fontNode = node as HTMLFontElement;
+              break;
+            }
+            node = node.parentNode;
+          }
+          if (fontNode) {
+            if (newSize > 7) {
+              applyDropCapStyling(fontNode, newSize);
+            } else {
+              fontNode.style.float = '';
+              fontNode.style.lineHeight = '';
+              fontNode.style.paddingRight = '';
+              fontNode.style.marginTop = '';
+              fontNode.style.fontSize = '';
+            }
+          }
+        }
+      }, 10);
+    }
+  };
+
+  // Filtered slash command plugins
+  const filteredSlashPlugins = useMemo(() => {
+    const q = slashQuery.trim().toLowerCase();
+    if (!q) return SLASH_PLUGINS;
+    return SLASH_PLUGINS.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q)
+    );
+  }, [slashQuery]);
+
+  const removeActiveSlashText = () => {
+    const selection = window.getSelection();
+    if (!selection || !selection.rangeCount) return;
+    const node = selection.anchorNode;
+    if (node && node.nodeType === Node.TEXT_NODE) {
+      const text = node.textContent || '';
+      const offset = selection.anchorOffset;
+      const before = text.slice(0, offset);
+      const match = before.match(/\/([a-zA-Z0-9\s]*)$/);
+      if (match && match.index !== undefined) {
+        const after = text.slice(offset);
+        node.textContent = text.slice(0, match.index) + after;
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    }
+  };
+
+  const executeSlashPlugin = (pluginId: string) => {
+    setSlashMenuOpen(false);
+    setSlashQuery('');
+    setSlashIndex(0);
+    if (!editorRef.current) return;
+    editorRef.current.focus();
+    removeActiveSlashText();
+
+    if (pluginId === 'h2') {
+      execCommand('formatBlock', '<h2>');
+    } else if (pluginId === 'h3') {
+      execCommand('formatBlock', '<h3>');
+    } else if (pluginId === 'quote') {
+      execCommand('formatBlock', '<blockquote>');
+    } else if (pluginId === 'ul') {
+      execCommand('insertUnorderedList');
+    } else if (pluginId === 'ol') {
+      execCommand('insertOrderedList');
+    } else if (pluginId === 'code') {
+      execCommand('formatBlock', '<pre>');
+    } else if (pluginId === 'divider') {
+      execCommand('insertHTML', '<hr /><p><br></p>');
+    } else if (pluginId === 'image') {
+      saveRangeNow();
+      setIsEditingImage(false);
+      setIsInsertingImage(false);
+      setModalImageUrl('');
+      setImageFileName('');
+      setImageCaption('');
+      setImageCredit('');
+      setImageKeywords([]);
+      setImageKeywordInput('');
+      setUploadedCloudSuccessMsg('');
+      setImageSize('Full-Width (100%)');
+      setImageAlignment('Center (No Wrap)');
+      setIsImageModalOpen(true);
+    }
+  };
+
+  const detectSlashCommand = () => {
+    const selection = window.getSelection();
+    if (!selection || !selection.rangeCount || !editorRef.current) {
+      setSlashMenuOpen(false);
+      return;
+    }
+    const range = selection.getRangeAt(0);
+    const node = range.startContainer;
+    if (!editorRef.current.contains(node) || node.nodeType !== Node.TEXT_NODE) {
+      setSlashMenuOpen(false);
+      return;
+    }
+    const textBefore = (node.textContent || '').slice(0, range.startOffset);
+    const slashMatch = textBefore.match(/(?:^|\s)\/([a-zA-Z0-9]*)$/);
+    if (slashMatch) {
+      const query = slashMatch[1] || '';
+      const caretRect = range.getBoundingClientRect();
+      const editorBox = editorRef.current.getBoundingClientRect();
+      const relTop = Math.max(
+        42,
+        caretRect.bottom ? caretRect.bottom - editorBox.top + 8 : 56
+      );
+      const relLeft = Math.max(
+        16,
+        Math.min(
+          caretRect.left ? caretRect.left - editorBox.left : 32,
+          Math.max(16, editorBox.width - 270)
+        )
+      );
+      setSlashCoords({ top: relTop, left: relLeft });
+      setSlashQuery(query);
+      setSlashIndex(0);
+      setSlashMenuOpen(true);
+    } else {
+      setSlashMenuOpen(false);
+    }
+  };
+
+  const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (slashMenuOpen && filteredSlashPlugins.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSlashIndex((i) => (i + 1) % filteredSlashPlugins.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSlashIndex(
+          (i) =>
+            (i - 1 + filteredSlashPlugins.length) % filteredSlashPlugins.length
+        );
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const chosen = filteredSlashPlugins[slashIndex];
+        if (chosen) executeSlashPlugin(chosen.id);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSlashMenuOpen(false);
+        return;
+      }
+    }
+
+    if (e.key === 'Enter') {
+      const selection = window.getSelection();
+      if (!selection || !selection.rangeCount) return;
+      const node = selection.anchorNode;
+      if (!node) return;
+      const figure =
+        node.nodeType === 3
+          ? node.parentElement?.closest('figure')
+          : (node as HTMLElement).closest?.('figure');
+      if (figure) {
+        e.preventDefault();
+        const p = document.createElement('p');
+        p.appendChild(document.createElement('br'));
+        if (figure.nextSibling) {
+          figure.parentNode?.insertBefore(p, figure.nextSibling);
+        } else {
+          figure.parentNode?.appendChild(p);
+        }
+        const newRange = document.createRange();
+        newRange.setStart(p, 0);
+        newRange.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(newRange);
+      } else {
+        try {
+          document.execCommand('defaultParagraphSeparator', false, 'p');
+        } catch {
+          // Ignore unsupported command
+        }
+      }
+    }
+  };
+
+  const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    const figure =
+      target.tagName === 'IMG' || Boolean(target.closest('figure'))
+        ? (target.closest('figure') as HTMLElement | null)
+        : null;
+    if (figure && editorRef.current?.contains(figure)) {
+      selectFigure(figure);
+    } else if (!isImageModalOpen) {
+      selectFigure(null);
+    }
+    detectSlashCommand();
+  };
+
+  const closeImageModal = () => {
+    editingFigureRef.current = null;
+    setIsImageModalOpen(false);
+    setIsEditingImage(false);
+    setIsInsertingImage(false);
+    setModalImageUrl('');
+    setImageFileName('');
+    setImageCaption('');
+    setImageCredit('');
+    setImageKeywords([]);
+    setImageKeywordInput('');
+    setUploadedCloudSuccessMsg('');
+    setImageSize('Full-Width (100%)');
+  };
+
+  const handleImageAction = (action: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const fig = selectedFigureRef.current;
+    if (!fig) return;
+    const img = fig.querySelector('img');
+    if (!img) return;
+
+    if (action === 'SIZE_S') {
+      fig.style.width = '250px';
+    } else if (action === 'SIZE_M') {
+      fig.style.width = '450px';
+    } else if (action === 'SIZE_FULL') {
+      fig.style.width = '100%';
+    } else if (action === 'ALIGN_LEFT') {
+      if (
+        fig.parentElement &&
+        fig.parentElement !== editorRef.current &&
+        fig.parentElement.tagName === 'P'
+      ) {
+        fig.parentElement.parentElement?.insertBefore(fig, fig.parentElement);
+      }
+      fig.style.display = 'block';
+      fig.style.textAlign = 'left';
+      fig.style.float = 'left';
+      fig.style.margin = '0 20px 20px 0';
+      fig.style.whiteSpace = 'normal';
+    } else if (action === 'ALIGN_CENTER') {
+      if (
+        fig.parentElement &&
+        fig.parentElement !== editorRef.current &&
+        fig.parentElement.tagName === 'P'
+      ) {
+        fig.parentElement.parentElement?.insertBefore(fig, fig.parentElement);
+      }
+      fig.style.display = 'block';
+      fig.style.textAlign = 'center';
+      fig.style.float = 'none';
+      fig.style.margin = '20px auto';
+      fig.style.whiteSpace = 'normal';
+    } else if (action === 'ALIGN_RIGHT') {
+      if (
+        fig.parentElement &&
+        fig.parentElement !== editorRef.current &&
+        fig.parentElement.tagName === 'P'
+      ) {
+        fig.parentElement.parentElement?.insertBefore(fig, fig.parentElement);
+      }
+      fig.style.display = 'block';
+      fig.style.textAlign = 'right';
+      fig.style.float = 'right';
+      fig.style.margin = '0 0 20px 20px';
+      fig.style.whiteSpace = 'normal';
+    } else if (action === 'MOVE_UP') {
+      let block: HTMLElement = fig;
+      while (block.parentElement && block.parentElement !== editorRef.current) {
+        block = block.parentElement;
+      }
+      if (block !== fig) {
+        editorRef.current?.insertBefore(fig, block);
+      } else {
+        const prevBlock = block.previousElementSibling;
+        if (prevBlock) {
+          editorRef.current?.insertBefore(fig, prevBlock);
+        }
+      }
+    } else if (action === 'MOVE_DOWN') {
+      let block: HTMLElement = fig;
+      while (block.parentElement && block.parentElement !== editorRef.current) {
+        block = block.parentElement;
+      }
+      if (block !== fig) {
+        if (block.nextElementSibling) {
+          editorRef.current?.insertBefore(fig, block.nextElementSibling);
+        } else {
+          editorRef.current?.appendChild(fig);
+        }
+      } else {
+        const nextBlock = block.nextElementSibling;
+        if (nextBlock) {
+          if (nextBlock.nextElementSibling) {
+            editorRef.current?.insertBefore(fig, nextBlock.nextElementSibling);
+          } else {
+            editorRef.current?.appendChild(fig);
+          }
+        }
+      }
+    } else if (action === 'EDIT') {
+      editingFigureRef.current = fig;
+      const figcaption = fig.querySelector('figcaption');
+      let caption = '';
+      let credit = '';
+      if (figcaption) {
+        const spans = figcaption.querySelectorAll('span');
+        if (spans.length > 0) caption = spans[0].innerText;
+        if (spans.length > 1) {
+          credit = spans[1].innerText
+            .replace(/^\(Photo:\s*/i, '')
+            .replace(/\)$/, '');
+        }
+      }
+
+      setModalImageUrl(img.src || '');
+      setImageFileName('');
+      setUploadedCloudSuccessMsg('');
+      setImageCaption(caption || (img.alt !== 'Article image' ? img.alt : ''));
+      setImageCredit(credit);
+
+      const width = fig.style.width || img.style.maxWidth || '';
+      if (width === '250px') setImageSize('Small (Width: 250px)');
+      else if (width === '450px') setImageSize('Medium (Width: 450px)');
+      else setImageSize('Full-Width (100%)');
+
+      const fl = fig.style.float || '';
+      if (fl === 'left') setImageAlignment('Left (Wrap Text Right)');
+      else if (fl === 'right') setImageAlignment('Right (Wrap Text Left)');
+      else setImageAlignment('Center (No Wrap)');
+
+      setIsEditingImage(true);
+      setIsImageModalOpen(true);
+      return;
+    } else if (action === 'DELETE') {
+      const deletedSrc = img.src;
+      fig.remove();
+      editingFigureRef.current = null;
+      selectFigure(null);
+      if (
+        !hasSeparateManualCoverRef.current ||
+        resolveMediaUrl(coverImageUrl) === resolveMediaUrl(deletedSrc)
+      ) {
+        hasSeparateManualCoverRef.current = false;
+        const nextFirst = editorRef.current
+          ? extractFirstImageSrc(computeCleanEditorHtml())
+          : '';
+        setCoverImageUrl(nextFirst);
+      }
+      checkFormats();
+      return;
+    }
+
+    if (selectedFigureRef.current) {
+      computeFigureToolbarPosition(selectedFigureRef.current);
+    }
+    checkFormats();
+    window.setTimeout(() => {
+      if (selectedFigureRef.current) {
+        computeFigureToolbarPosition(selectedFigureRef.current);
+      }
+    }, 30);
+  };
+
+  // Upload computer image (resize/compress WebP up to 1200px) -> /api/upload
+  const handleFileUpload = (file: File) => {
+    setImageFileName(file.name);
+    setIsUploadingCloud(true);
+    setUploadedCloudSuccessMsg('');
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 1200;
+        const MAX_HEIGHT = 1200;
+        let width = img.width;
+        let height = img.height;
+        if (width > height) {
           if (width > MAX_WIDTH) {
             height *= MAX_WIDTH / width;
             width = MAX_WIDTH;
           }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, width, height);
+        } else if (height > MAX_HEIGHT) {
+          width *= MAX_HEIGHT / height;
+          height = MAX_HEIGHT;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0, width, height);
 
-          canvas.toBlob(
-            async (blob) => {
-              if (!blob) {
-                reject(new Error('Image processing failed'));
-                return;
+        canvas.toBlob(
+          async (blob) => {
+            if (!blob) {
+              setIsUploadingCloud(false);
+              return;
+            }
+            const formData = new FormData();
+            formData.append('folder', 'articles');
+            formData.append(
+              'file',
+              blob,
+              `${file.name.replace(/\.[^/.]+$/, '')}.webp`
+            );
+            try {
+              const res = await fetch(`${API_BASE_URL}/upload`, {
+                method: 'POST',
+                headers: authHeaders(),
+                body: formData,
+              });
+              const data = await res.json();
+              if (res.ok && data.success && data.url) {
+                const resolved = resolveMediaUrl(data.url);
+                setModalImageUrl(resolved);
+                setUploadedCloudSuccessMsg(
+                  `✓ FILE "${file.name.toUpperCase()}" COMPRESSED & UPLOADED TO CLOUD!`
+                );
+              } else {
+                showToast(data.message || 'Image upload failed', 'error');
               }
-              const formData = new FormData();
-              formData.append('folder', 'articles');
-              formData.append(
-                'file',
-                blob,
-                file.name.replace(/\.[^/.]+$/, '') + '.webp'
-              );
-              try {
-                const res = await fetch(`${API_BASE_URL}/upload`, {
-                  method: 'POST',
-                  headers: authHeaders(),
-                  body: formData,
-                });
-                const data = await res.json();
-                if (!res.ok || !data.success || !data.url) {
-                  reject(new Error(data.message || 'Upload failed'));
-                  return;
-                }
-                resolve(resolveMediaUrl(data.url));
-              } catch {
-                reject(new Error('Network error during upload'));
-              }
-            },
-            'image/webp',
-            0.86
-          );
-        };
-        img.onerror = () => reject(new Error('Unsupported image file'));
-        img.src = reader.result as string;
+            } catch {
+              showToast('Network error during upload', 'error');
+            } finally {
+              setIsUploadingCloud(false);
+            }
+          },
+          'image/webp',
+          0.82
+        );
       };
-      reader.readAsDataURL(file);
-    });
+      img.onerror = () => {
+        setIsUploadingCloud(false);
+        showToast('Unsupported image file format', 'error');
+      };
+      if (event.target?.result) img.src = event.target.result as string;
+    };
+    reader.readAsDataURL(file);
   };
 
-  const handleCoverFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setIsUploadingCover(true);
-    setBannerMessage(null);
+  const handleInsertImage = async () => {
+    let rawUrl = modalImageUrl.trim();
+    if (!rawUrl || !editorRef.current) {
+      showToast('Please paste an image URL or upload a file first', 'error');
+      return;
+    }
+
+    setIsInsertingImage(true);
+
     try {
-      const uploadedUrl = await uploadArticleImageFile(file);
-      setImageUrl(uploadedUrl);
-    } catch (err) {
-      setBannerMessage({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Failed to upload cover image',
-      });
-    } finally {
-      setIsUploadingCover(false);
-      e.target.value = '';
-    }
-  };
+      // Convert external non-WebP image URLs automatically to WebP format via /api/upload
+      if (
+        rawUrl.startsWith('http') &&
+        !rawUrl.toLowerCase().endsWith('.webp') &&
+        !rawUrl.includes('/uploads/')
+      ) {
+        try {
+          const convertRes = await fetch(`${API_BASE_URL}/upload`, {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ imageUrl: rawUrl, folder: 'articles' }),
+          });
+          const convertData = await convertRes.json();
+          if (convertRes.ok && convertData.success && convertData.url) {
+            rawUrl = convertData.url;
+            setModalImageUrl(rawUrl);
+          }
+        } catch {
+          // fallback to rawUrl
+        }
+      }
 
-  const handleInlineModalFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setIsUploadingInline(true);
-    try {
-      const uploadedUrl = await uploadArticleImageFile(file);
-      setModalImageUrl(uploadedUrl);
-    } catch (err) {
-      setBannerMessage({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Failed to upload image',
-      });
-    } finally {
-      setIsUploadingInline(false);
-      e.target.value = '';
-    }
-  };
-
-  const handleInsertInlineImage = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanUrl = resolveMediaUrl(modalImageUrl.trim());
-    if (!cleanUrl || !editorRef.current) return;
-
-    if (modalSetAsCover && !imageUrl.trim()) {
-      setImageUrl(cleanUrl);
-    }
-
+      const cleanUrl = resolveMediaUrl(rawUrl);
     editorRef.current.focus();
-    restoreSelection();
+    const selection = window.getSelection();
 
-    const safeAlt = (modalAltText.trim() || title.trim() || 'BBC article image').replace(
-      /"/g,
-      '&quot;'
-    );
-    const captionHtml = modalCaption.trim()
-      ? `<figcaption>${modalCaption.trim()}</figcaption>`
-      : '';
-
-    const figureHtml = `<figure class="my-6 w-full" data-size="full" data-align="center"><img src="${cleanUrl}" alt="${safeAlt}" class="w-full h-auto rounded-sm object-cover" />${captionHtml}</figure><p><br></p>`;
-
-    document.execCommand('insertHTML', false, figureHtml);
-    setImageModalOpen(false);
-    setModalImageUrl('');
-    setModalCaption('');
-    setModalAltText('');
-    syncEditorContent();
-  };
-
-  // Clicking on inline image in contentEditable selects its figure/img
-  const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLElement;
-    if (target.tagName === 'IMG') {
-      const figure = target.closest('figure');
-      setSelectedFigure(figure || target);
-    } else if (!target.closest('[data-image-toolbar="true"]')) {
-      setSelectedFigure(null);
-    }
-  };
-
-  const adjustSelectedFigureSize = (size: 'small' | 'medium' | 'full') => {
-    if (!selectedFigure) return;
-    const widthClass =
-      size === 'small'
-        ? 'max-w-[340px]'
-        : size === 'medium'
-        ? 'max-w-[560px]'
-        : 'w-full';
-    selectedFigure.classList.remove('max-w-[340px]', 'max-w-[560px]', 'w-full');
-    selectedFigure.classList.add(widthClass);
-    syncEditorContent();
-  };
-
-  const adjustSelectedFigureAlign = (align: 'left' | 'center' | 'right') => {
-    if (!selectedFigure) return;
-    selectedFigure.classList.remove('mr-auto', 'mx-auto', 'ml-auto');
-    if (align === 'left') selectedFigure.classList.add('mr-auto');
-    else if (align === 'right') selectedFigure.classList.add('ml-auto');
-    else selectedFigure.classList.add('mx-auto');
-    syncEditorContent();
-  };
-
-  const removeSelectedFigure = () => {
-    if (!selectedFigure) return;
-    selectedFigure.remove();
-    setSelectedFigure(null);
-    syncEditorContent();
-  };
-
-  // Subcategories management (max 5)
-  const toggleSubCategory = (subName: string) => {
-    setSelectedSubCats((prev) => {
-      if (prev.includes(subName)) {
-        return prev.filter((item) => item !== subName);
-      }
-      if (prev.length >= 5) {
-        setBannerMessage({
-          type: 'error',
-          text: 'You can assign up to 5 sub-categories per article.',
-        });
-        return prev;
-      }
-      setBannerMessage(null);
-      return [...prev, subName];
-    });
-  };
-
-  // Tags management (max 8)
-  const handleAddTag = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const cleaned = tagInput.trim();
-    if (!cleaned) return;
-    if (tags.includes(cleaned)) {
-      setTagInput('');
-      return;
-    }
-    if (tags.length >= 8) {
-      setBannerMessage({
-        type: 'error',
-        text: 'Maximum 8 tags allowed per article.',
-      });
-      return;
-    }
-    setTags((prev) => [...prev, cleaned]);
-    setTagInput('');
-  };
-
-  const handleAutoGenerateSeo = () => {
-    const plainBody = (editorRef.current?.innerText || editorHtml.replace(/<[^>]+>/g, ' '))
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    if (!cardSummary.trim()) {
-      const nextSummary = subtitle.trim() || plainBody.slice(0, 155);
-      setCardSummary(nextSummary);
-    }
-
-    if (!focusKeyword.trim() && title.trim()) {
-      const stopWords = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'over', 'amid', 'what', 'when', 'where', 'why', 'how']);
-      const words = title
-        .replace(/[^a-zA-Z0-9\s]/g, '')
-        .split(/\s+/)
-        .filter((w) => w.length > 3 && !stopWords.has(w.toLowerCase()));
-      setFocusKeyword(words.slice(0, 2).join(' ') || mainCategory);
-    }
-
-    if (!metaDescription.trim()) {
-      const baseDesc = subtitle.trim() || cardSummary.trim() || plainBody || title.trim();
-      setMetaDescription(baseDesc.slice(0, 158));
-    }
-  };
-
-  const handleSaveOrSubmit = async (targetStatus: 'draft' | 'pending') => {
-    if (isSaving) return;
-    setBannerMessage(null);
-
-    const currentHtml = editorRef.current ? editorRef.current.innerHTML : editorHtml;
-    const plainText = (
-      editorRef.current?.innerText || currentHtml.replace(/<[^>]+>/g, ' ')
-    )
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    const effectiveCover = imageUrl.trim() || extractFirstImageSrc(currentHtml);
-
-    if (targetStatus === 'pending') {
-      if (!title.trim()) {
-        setBannerMessage({
-          type: 'error',
-          text: 'Please enter a headline before submitting for review.',
-        });
-        return;
-      }
-      if (!mainCategory) {
-        setBannerMessage({
-          type: 'error',
-          text: 'Please select a BBC Main Category before submitting.',
-        });
-        return;
-      }
-      if (!plainText) {
-        setBannerMessage({
-          type: 'error',
-          text: 'Article body cannot be empty before submitting for review.',
-        });
-        return;
-      }
-      if (!effectiveCover) {
-        setBannerMessage({
-          type: 'error',
-          text: 'Please upload or insert at least one cover or inline image before submitting for review.',
-        });
-        return;
+    if (!isEditingImage) {
+      if (savedRangeRef.current && selection) {
+        selection.removeAllRanges();
+        selection.addRange(savedRangeRef.current);
+      } else if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(editorRef.current);
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
       }
     }
 
-    setIsSaving(targetStatus);
+    const figure = document.createElement('figure');
+    figure.contentEditable = 'false';
+    figure.style.width = imageSize.includes('450')
+      ? '450px'
+      : imageSize.includes('Full')
+      ? '100%'
+      : '250px';
+    figure.style.maxWidth = '100%';
+    figure.style.borderBottom = '1px solid #e6e6e6';
+    figure.style.paddingBottom = '16px';
+
+    figure.style.whiteSpace = 'normal';
+
+    if (imageAlignment.includes('Center')) {
+      figure.style.display = 'block';
+      figure.style.textAlign = 'center';
+      figure.style.float = 'none';
+      figure.style.margin = '20px auto';
+    } else if (imageAlignment.startsWith('Right')) {
+      figure.style.display = 'block';
+      figure.style.textAlign = 'right';
+      figure.style.float = 'right';
+      figure.style.margin = '0 0 20px 20px';
+    } else {
+      figure.style.display = 'block';
+      figure.style.textAlign = 'left';
+      figure.style.float = 'left';
+      figure.style.margin = '0 20px 20px 0';
+    }
+
+    const img = document.createElement('img');
+    img.src = cleanUrl;
+    img.alt = imageCaption.trim() || 'Article image';
+    img.style.width = '100%';
+    img.style.height = 'auto';
+    img.style.borderRadius = '8px';
+    img.style.display = 'block';
+    figure.appendChild(img);
+
+    if (imageCaption.trim() || imageCredit.trim()) {
+      const cap = document.createElement('figcaption');
+      cap.style.display = 'flex';
+      cap.style.justifyContent = 'space-between';
+      cap.style.alignItems = 'flex-start';
+      cap.style.fontSize = '14px';
+      cap.style.color = '#767676';
+      cap.style.marginTop = '8px';
+      cap.style.fontFamily = 'serif';
+
+      const capText = document.createElement('span');
+      capText.innerText = imageCaption.trim();
+      capText.style.textAlign = 'left';
+      capText.style.fontStyle = 'italic';
+
+      const creditText = document.createElement('span');
+      const trimmedCredit = imageCredit.trim();
+      creditText.innerText = trimmedCredit
+        ? `(Photo: ${trimmedCredit.charAt(0).toUpperCase() + trimmedCredit.slice(1)})`
+        : '';
+      creditText.style.textAlign = 'right';
+      creditText.style.fontSize = '12px';
+      creditText.style.fontWeight = 'normal';
+      creditText.style.color = '#a0a0a0';
+      creditText.style.marginLeft = '16px';
+
+      cap.appendChild(capText);
+      cap.appendChild(creditText);
+      figure.appendChild(cap);
+    }
+
+    const targetEditingFigure = isEditingImage
+      ? editingFigureRef.current || selectedFigureRef.current
+      : null;
+    const oldImgSrc =
+      targetEditingFigure?.querySelector('img')?.getAttribute('src') ||
+      targetEditingFigure?.querySelector('img')?.src ||
+      '';
+
     try {
+      if (
+        isEditingImage &&
+        targetEditingFigure &&
+        editorRef.current.contains(targetEditingFigure)
+      ) {
+        targetEditingFigure.replaceWith(figure);
+        editingFigureRef.current = null;
+        selectFigure(figure);
+        window.setTimeout(() => computeFigureToolbarPosition(figure), 30);
+      } else {
+        const currentRange =
+          selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+        if (currentRange && editorRef.current.contains(currentRange.startContainer)) {
+          let blockNode: Node | null = currentRange.startContainer;
+          while (blockNode && blockNode.parentNode !== editorRef.current) {
+            blockNode = blockNode.parentNode;
+          }
+
+          if (
+            blockNode &&
+            blockNode.nodeType === Node.ELEMENT_NODE &&
+            (blockNode as HTMLElement).innerText.trim() === ''
+          ) {
+            editorRef.current.insertBefore(figure, blockNode);
+            blockNode.parentNode?.removeChild(blockNode);
+            if (!figure.nextSibling) {
+              const p = document.createElement('p');
+              p.innerHTML = '<br>';
+              editorRef.current.appendChild(p);
+            }
+          } else if (
+            blockNode &&
+            blockNode.parentNode === editorRef.current &&
+            currentRange.startOffset === 0
+          ) {
+            editorRef.current.insertBefore(figure, blockNode);
+          } else {
+            currentRange.deleteContents();
+            currentRange.insertNode(figure);
+            if (!figure.nextSibling) {
+              const p = document.createElement('p');
+              p.innerHTML = '<br>';
+              figure.parentNode?.appendChild(p);
+            }
+          }
+          const finalRange = document.createRange();
+          finalRange.setStartAfter(figure);
+          if (selection) {
+            selection.removeAllRanges();
+            selection.addRange(finalRange);
+          }
+        } else {
+          editorRef.current.appendChild(figure);
+          const p = document.createElement('p');
+          p.innerHTML = '<br>';
+          editorRef.current.appendChild(p);
+        }
+      }
+    } catch {
+      editorRef.current.appendChild(figure);
+      const p = document.createElement('p');
+      p.innerHTML = '<br>';
+      editorRef.current.appendChild(p);
+    }
+
+    const normalizedOldSrc = oldImgSrc ? resolveMediaUrl(oldImgSrc) : '';
+    const normalizedCover = coverImageUrl.trim()
+      ? resolveMediaUrl(coverImageUrl.trim())
+      : '';
+    if (!hasSeparateManualCoverRef.current) {
+      const firstImg = editorRef.current.querySelector('img');
+      setCoverImageUrl(
+        firstImg ? firstImg.getAttribute('src') || firstImg.src : cleanUrl
+      );
+    } else if (
+      !coverImageUrl.trim() ||
+      (isEditingImage && normalizedOldSrc && normalizedCover === normalizedOldSrc)
+    ) {
+      setCoverImageUrl(cleanUrl);
+    }
+
+    checkFormats();
+    closeImageModal();
+  } finally {
+    setIsInsertingImage(false);
+  }
+};
+
+  const handleTagKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const newTag = tagInput.trim().replace(/,$/, '').toUpperCase();
+      if (newTag && !tags.includes(newTag) && tags.length < 8) {
+        setTags([...tags, newTag]);
+        setTagInput('');
+      }
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setTags(tags.filter((tag) => tag !== tagToRemove));
+  };
+
+  const handleImageKeywordKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === ',') {
+      e.preventDefault();
+      const newKw = imageKeywordInput.trim().replace(/,$/, '');
+      if (newKw && !imageKeywords.includes(newKw) && imageKeywords.length < 4) {
+        setImageKeywords([...imageKeywords, newKw]);
+        setImageKeywordInput('');
+      }
+    }
+  };
+
+  const removeImageKeyword = (kwToRemove: string) => {
+    setImageKeywords(imageKeywords.filter((kw) => kw !== kwToRemove));
+  };
+
+  const toggleSubCat = (cat: string) => {
+    if (selectedSubCats.includes(cat)) {
+      setSelectedSubCats(selectedSubCats.filter((c) => c !== cat));
+    } else if (selectedSubCats.length < 5) {
+      setSelectedSubCats([...selectedSubCats, cat]);
+    } else {
+      showToast('You can select at most 5 sub-categories.', 'error');
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    if (isSavingDraft || isSubmitting) return;
+    setIsSavingDraft(true);
+    try {
+      const cleanHtml = computeCleanEditorHtml();
+      const effectiveCover =
+        coverImageUrl.trim() || extractFirstImageSrc(cleanHtml);
       const payload = {
         title: title.trim() || 'Untitled Draft',
         subtitle: subtitle.trim(),
-        content: currentHtml,
+        content: cleanHtml,
         mainCategory,
         selectedSubCats,
         tags,
@@ -637,14 +1621,13 @@ function WriterNewPostContent() {
         metaDescription: metaDescription.trim(),
         readDuration: Math.max(1, Number(readDuration) || 5),
         imageUrl: effectiveCover,
-        status: targetStatus,
+        status: 'draft',
       };
 
       const isUpdate = Boolean(postId);
       const endpoint = isUpdate
         ? `${API_BASE_URL}/posts/${encodeURIComponent(postId)}`
         : `${API_BASE_URL}/posts`;
-
       const res = await fetch(endpoint, {
         method: isUpdate ? 'PUT' : 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
@@ -659,213 +1642,1577 @@ function WriterNewPostContent() {
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setBannerMessage({
-          type: 'error',
-          text: data.message || 'Unable to save article.',
-        });
+        showToast(data.message || 'Failed to save draft', 'error');
         return;
       }
 
       const savedId = data.postId || postId;
-      if (savedId && savedId !== postId) {
-        setPostId(savedId);
-      }
       if (savedId) {
         loadedPostIdRef.current = savedId;
-      }
-
-      if (targetStatus === 'draft') {
-        if (savedId) {
-          router.replace(`/writer/new-post?mode=edit&id=${encodeURIComponent(savedId)}`, {
-            scroll: false,
-          });
+        if (!postId) {
+          setPostId(savedId);
         }
-        setBannerMessage({
-          type: 'success',
-          text: 'Draft saved safely to your Writer Studio.',
-        });
-      } else {
-        router.push('/writer/dashboard?tab=pending');
       }
+      sessionStorage.setItem('toastMessage', 'Draft saved safely!');
+      router.push(
+        user?.role === 'admin'
+          ? '/admin/dashboard'
+          : '/writer/dashboard?tab=drafts'
+      );
     } catch {
-      setBannerMessage({
-        type: 'error',
-        text: 'Network error while saving article.',
-      });
+      showToast('Network error while saving draft', 'error');
     } finally {
-      setIsSaving(null);
+      setIsSavingDraft(false);
     }
   };
 
-  const mainSubCategories = useMemo(
-    () => getSubcategoriesForMain(mainCategory),
+  const handleSubmitForReview = async () => {
+    if (isSubmitting || isSavingDraft) return;
+    const cleanHtml = computeCleanEditorHtml();
+    const plainText = (
+      editorRef.current?.innerText || cleanHtml.replace(/<[^>]+>/g, ' ')
+    )
+      .replace(/\s+/g, ' ')
+      .trim();
+    const effectiveCover =
+      coverImageUrl.trim() || extractFirstImageSrc(cleanHtml);
+
+    if (!title.trim()) {
+      showToast('Please enter a headline before submitting for review.', 'error');
+      return;
+    }
+    if (!plainText) {
+      showToast(
+        'Please write article content before submitting for review.',
+        'error'
+      );
+      return;
+    }
+    if (!effectiveCover) {
+      showToast(
+        'Every article must contain at least one image before submitting for review.',
+        'error'
+      );
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const payload = {
+        title: title.trim(),
+        subtitle: subtitle.trim(),
+        content: cleanHtml,
+        mainCategory,
+        selectedSubCats,
+        tags,
+        cardSummary: cardSummary.trim() || subtitle.trim(),
+        focusKeyword: focusKeyword.trim(),
+        metaDescription: metaDescription.trim(),
+        readDuration: Math.max(1, Number(readDuration) || 5),
+        imageUrl: effectiveCover,
+        status: 'pending',
+      };
+
+      const isUpdate = Boolean(postId);
+      const endpoint = isUpdate
+        ? `${API_BASE_URL}/posts/${encodeURIComponent(postId)}`
+        : `${API_BASE_URL}/posts`;
+      const res = await fetch(endpoint, {
+        method: isUpdate ? 'PUT' : 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      });
+
+      if (res.status === 401) {
+        clearAuthSession();
+        router.replace('/login');
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        sessionStorage.setItem(
+          'toastMessage',
+          'Article submitted for editorial review!'
+        );
+        router.push(
+          user?.role === 'admin'
+            ? '/admin/dashboard'
+            : '/writer/dashboard?tab=pending'
+        );
+      } else {
+        showToast(data.message || 'Failed to submit for review', 'error');
+      }
+    } catch {
+      showToast('Network error while submitting for review', 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Unified list of all BBC categories & subcategories, hiding the currently selected Main Category
+  const availableSubCatOptions = useMemo(
+    () =>
+      BBC_ALL_CATEGORY_OPTIONS.filter(
+        (cat) => cat.toLowerCase() !== mainCategory.toLowerCase()
+      ),
     [mainCategory]
   );
-
-  const filteredSubGroups = useMemo(() => {
-    const q = subCatSearch.trim().toLowerCase();
-    return BBC_SUBCATEGORIES_BY_MAIN.map((group) => ({
-      ...group,
-      subcategories: q
-        ? group.subcategories.filter(
-            (sub) =>
-              sub.toLowerCase().includes(q) ||
-              group.mainName.toLowerCase().includes(q)
-          )
-        : group.subcategories,
-    })).filter((g) => g.subcategories.length > 0);
-  }, [subCatSearch]);
 
   if (!authChecked || loadingExisting || !user) {
     return <SkeletonPage />;
   }
 
   const displayName = getDisplayName(user);
-  const resolvedCover = resolveMediaUrl(imageUrl);
-  const kwLower = focusKeyword.trim().toLowerCase();
-  const titleHasKw = kwLower ? title.toLowerCase().includes(kwLower) : false;
-  const bodyPlain = editorHtml.replace(/<[^>]+>/g, ' ').toLowerCase();
-  const bodyHasKw = kwLower ? bodyPlain.includes(kwLower) : false;
+  const resolvedCover = resolveMediaUrl(coverImageUrl);
+  const previewInlineImgs = extractAllImageSrcs(previewContent).map((src) =>
+    resolveMediaUrl(src)
+  );
+  const showSeparatePreviewHero = Boolean(
+    resolvedCover && !previewInlineImgs.includes(resolvedCover)
+  );
 
   return (
-    <div className="min-h-screen bg-[#f4f5f7] flex flex-col font-sans text-[#141414]">
-      {/* Fixed Studio Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link
-              href={user.role === 'admin' ? '/admin/dashboard' : '/writer/dashboard'}
-              className="px-3 py-1.5 border border-gray-300 rounded text-xs font-bold text-neutral-700 hover:bg-gray-50 transition-colors"
+    <>
+      <div
+        className={`min-h-screen flex flex-col bg-[#f8f9fa] font-sans ${
+          isPreviewMode ? 'hidden' : ''
+        }`}
+      >
+        {/* Top Header Bar */}
+        <header className="w-full bg-[#131a26] text-white flex items-center justify-between px-4 md:px-6 py-3 sticky top-0 z-[100] shadow-sm">
+          <div className="flex items-center gap-3 md:gap-5 overflow-x-auto custom-scrollbar-hide min-w-0">
+            <button
+              type="button"
+              onClick={() =>
+                router.push(
+                  user.role === 'admin'
+                    ? '/admin/dashboard'
+                    : '/writer/dashboard'
+                )
+              }
+              className="flex items-center gap-2 text-xs font-bold text-gray-300 hover:text-white uppercase tracking-wider flex-shrink-0 cursor-pointer"
             >
-              Cancel
-            </Link>
-            <div className="hidden sm:flex items-center gap-2 border-l border-gray-200 pl-3">
-              <span className="flex items-center gap-[2px]">
-                <span className="w-[18px] h-[18px] bg-black text-white font-bold text-[11px] flex items-center justify-center leading-none">
-                  B
-                </span>
-                <span className="w-[18px] h-[18px] bg-black text-white font-bold text-[11px] flex items-center justify-center leading-none">
-                  B
-                </span>
-                <span className="w-[18px] h-[18px] bg-black text-white font-bold text-[11px] flex items-center justify-center leading-none">
-                  C
-                </span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+              </svg>
+              <span className="hidden sm:inline">Cancel</span>
+            </button>
+            <div className="h-4 w-px bg-gray-600 hidden sm:block shrink-0" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-300 truncate hidden sm:block">
+              {title.trim()
+                ? `DRAFTING: ${
+                    title.trim().length > 55
+                      ? `${title.trim().substring(0, 55)}...`
+                      : title.trim()
+                  }`
+                : 'NEW POST'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const cleanHtml = computeCleanEditorHtml();
+                if (!hasSeparateManualCoverRef.current) {
+                  setCoverImageUrl(extractFirstImageSrc(cleanHtml));
+                }
+                setPreviewContent(cleanHtml);
+                selectFigure(null);
+                setSlashMenuOpen(false);
+                setIsPreviewMode(true);
+              }}
+              className="flex items-center gap-2 text-xs font-bold text-gray-200 hover:text-white uppercase tracking-wider px-3 md:px-4 py-2 bg-[#1f2937] hover:bg-[#2a3441] border border-gray-700 rounded transition-colors cursor-pointer"
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span className="hidden sm:inline">Preview</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSaveDraft}
+              disabled={isSavingDraft || isSubmitting}
+              className="text-xs font-bold text-gray-200 hover:text-white uppercase tracking-wider px-3 md:px-4 py-2 bg-[#1f2937] hover:bg-[#2a3441] border border-gray-600 rounded transition-colors flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {isSavingDraft ? (
+                <Spinner className="w-3.5 h-3.5" />
+              ) : (
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                  <polyline points="17 21 17 13 7 13 7 21" />
+                  <polyline points="7 3 7 8 15 8" />
+                </svg>
+              )}
+              <span className="hidden sm:inline">
+                {isSavingDraft ? 'Saving...' : 'Save Draft'}
               </span>
-              <span className="text-xs font-bold text-neutral-800">
-                {urlMode === 'edit_pending'
-                  ? 'Editing Pending Submission'
-                  : postId
-                  ? 'Editing Draft'
-                  : 'New Story'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSubmitForReview}
+              disabled={isSubmitting || isSavingDraft}
+              className="bg-[#e8561a] hover:bg-[#cf4812] text-white font-bold text-xs px-3.5 md:px-5 py-2 rounded transition-colors flex items-center gap-2 uppercase tracking-wider shadow-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {isSubmitting ? (
+                <Spinner className="w-3.5 h-3.5" />
+              ) : (
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+              )}
+              <span className="hidden sm:inline">
+                {isSubmitting ? 'Submitting...' : 'Submit For Review'}
               </span>
+            </button>
+          </div>
+        </header>
+
+        {/* Rejection Note Banner when revising rejected story */}
+        {rejectionNote && (
+          <div className="px-4 sm:px-6 py-3 text-xs bg-amber-50 border-b border-amber-200 text-amber-950">
+            <div className="max-w-[1380px] mx-auto flex items-start justify-between gap-3">
+              <div>
+                <span className="font-bold uppercase tracking-wider text-[10px] text-[#e3120b] block mb-0.5">
+                  Editorial Feedback Note
+                </span>
+                <p className="leading-relaxed">{rejectionNote}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRejectionNote('')}
+                className="underline font-semibold flex-shrink-0 cursor-pointer"
+              >
+                Dismiss
+              </button>
             </div>
           </div>
+        )}
 
-          <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsPreview((p) => !p)}
-              className={`px-3.5 py-2 rounded text-xs font-bold border transition-colors cursor-pointer ${
-                isPreview
-                  ? 'bg-black text-white border-black'
-                  : 'bg-white text-neutral-800 border-gray-300 hover:bg-gray-50'
-              }`}
-            >
-              {isPreview ? 'Back to Editor' : 'Preview'}
-            </button>
-
-            <button
-              type="button"
-              disabled={isSaving !== null}
-              onClick={() => handleSaveOrSubmit('draft')}
-              className="px-3.5 py-2 rounded text-xs font-bold bg-white border border-gray-300 text-neutral-800 hover:bg-gray-50 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-            >
-              {isSaving === 'draft' ? <Spinner className="w-3.5 h-3.5" /> : null}
-              <span>Save Draft</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={isSaving !== null}
-              onClick={() => handleSaveOrSubmit('pending')}
-              className="px-4 py-2 rounded text-xs font-bold bg-[#bb1919] hover:bg-[#9d1414] text-white flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-60"
-            >
-              {isSaving === 'pending' ? <Spinner className="w-3.5 h-3.5" /> : null}
-              <span>Submit For Review</span>
-            </button>
+        {/* Toast Notification */}
+        {toast && (
+          <div
+            className={`fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 max-w-md px-5 py-3 rounded-lg shadow-xl font-bold text-[13px] z-[999] flex items-center gap-3 ${
+              toast.type === 'error'
+                ? 'bg-[#b91c1c] text-white'
+                : 'bg-[#0f0f0f] text-white'
+            }`}
+          >
+            {toast.type === 'success' ? (
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#4ade80"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            ) : (
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#fecaca"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+            )}
+            <span>{toast.text}</span>
           </div>
-        </div>
-      </header>
+        )}
 
-      {/* Editorial Rejection Feedback Banner */}
-      {rejectionNote && (
-        <div className="px-4 sm:px-6 py-3 text-xs bg-amber-50 border-b border-amber-200 text-amber-950">
-          <div className="max-w-[1440px] mx-auto flex items-start justify-between gap-3">
-            <div>
-              <span className="font-bold uppercase tracking-wider text-[10px] text-[#bb1919] block mb-0.5">
-                Editorial Feedback Note
-              </span>
-              <p className="leading-relaxed">{rejectionNote}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setRejectionNote('')}
-              className="underline font-semibold flex-shrink-0 cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Banner feedback */}
-      {bannerMessage && (
+        {/* Main Studio Workspace */}
         <div
-          className={`px-4 sm:px-6 py-2.5 text-xs font-semibold border-b ${
-            bannerMessage.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-red-50 border-red-200 text-red-700'
+          className={`flex-1 max-w-[1380px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-7 flex flex-col lg:flex-row items-start gap-4 ${
+            !isSidebarVisible ? 'justify-center' : ''
           }`}
         >
-          <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2">
-            <span>{bannerMessage.text}</span>
-            <button
-              type="button"
-              onClick={() => setBannerMessage(null)}
-              className="underline cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
+          {/* Left Column: Editor Card + Floating Sidebar Toggle */}
+          <div
+            className={`flex-1 w-full min-w-0 flex items-start gap-2.5 ${
+              !isSidebarVisible ? 'max-w-[920px]' : ''
+            }`}
+          >
+            {/* White Editor Card */}
+            <div className="flex-1 min-w-0 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col min-h-[700px] relative">
+              {/* Pill Formatting Toolbar Inside White Card (Matches Reference Screenshot) */}
+              <div className="sticky top-[70px] z-[40] mx-3 sm:mx-6 mt-5 px-2.5 py-1.5 flex flex-wrap sm:flex-nowrap items-center gap-0.5 sm:gap-1 sm:overflow-x-auto custom-scrollbar-hide bg-[#f8f9fa]/95 backdrop-blur-sm border border-gray-200 rounded-xl shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => execCommand('undo')}
+                  title="Undo"
+                  className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-200/60 rounded transition-colors cursor-pointer shrink-0"
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 7v6h6" />
+                    <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => execCommand('redo')}
+                  title="Redo"
+                  className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-200/60 rounded transition-colors cursor-pointer shrink-0"
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M21 7v6h-6" />
+                    <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 3.7" />
+                  </svg>
+                </button>
 
-      {isPreview ? (
-        /* Preview Mode */
-        <main className="flex-1 bg-white">
-          <article className="max-w-[780px] mx-auto px-4 sm:px-6 py-10">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#bb1919] mb-3">
-              <span>{mainCategory}</span>
-              {selectedSubCats.map((s) => (
-                <span key={s} className="text-neutral-500">
-                  · {s}
-                </span>
-              ))}
+                <div className="w-px h-5 bg-gray-200 mx-1.5 shrink-0" />
+
+                <button
+                  type="button"
+                  onClick={() => execCommand('bold')}
+                  title="Bold"
+                  className={`p-1.5 font-serif text-[17px] font-bold rounded w-8 text-center transition-colors cursor-pointer shrink-0 ${
+                    activeFormats.bold
+                      ? 'bg-gray-200 text-gray-900'
+                      : 'text-gray-700 hover:bg-gray-200/50'
+                  }`}
+                >
+                  B
+                </button>
+                <button
+                  type="button"
+                  onClick={() => execCommand('italic')}
+                  title="Italic"
+                  className={`p-1.5 font-serif text-[17px] italic rounded w-8 text-center transition-colors cursor-pointer shrink-0 ${
+                    activeFormats.italic
+                      ? 'bg-gray-200 text-gray-900'
+                      : 'text-gray-700 hover:bg-gray-200/50'
+                  }`}
+                >
+                  I
+                </button>
+                <button
+                  type="button"
+                  onClick={() => execCommand('underline')}
+                  title="Underline"
+                  className={`p-1.5 font-serif text-[17px] underline rounded w-8 text-center transition-colors cursor-pointer shrink-0 ${
+                    activeFormats.underline
+                      ? 'bg-gray-200 text-gray-900'
+                      : 'text-gray-700 hover:bg-gray-200/50'
+                  }`}
+                >
+                  U
+                </button>
+
+                <div className="w-px h-5 bg-gray-200 mx-1.5 shrink-0" />
+
+                <button
+                  type="button"
+                  onClick={handleIncreaseFontSize}
+                  title="Increase Font Size / Drop Cap"
+                  className="p-1.5 text-gray-700 hover:bg-gray-200/50 rounded flex items-start cursor-pointer shrink-0"
+                >
+                  <span className="font-serif text-[17px] leading-none font-medium">
+                    A
+                  </span>
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 24 24"
+                    fill="#3b82f6"
+                    className="ml-0.5 mt-0.5"
+                  >
+                    <polygon points="12 6 20 18 4 18" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDecreaseFontSize}
+                  title="Decrease Font Size"
+                  className="p-1.5 text-gray-700 hover:bg-gray-200/50 rounded flex items-start cursor-pointer shrink-0"
+                >
+                  <span className="font-serif text-[15px] leading-none mt-[2px]">
+                    A
+                  </span>
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 24 24"
+                    fill="#3b82f6"
+                    className="ml-0.5 mt-0.5"
+                  >
+                    <polygon points="12 18 20 6 4 6" />
+                  </svg>
+                </button>
+
+                <div className="w-px h-5 bg-gray-200 mx-1.5 shrink-0" />
+
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    saveRangeNow();
+                  }}
+                  onClick={handleOpenLinkModal}
+                  title="Insert Link"
+                  className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-200/50 rounded transition-colors cursor-pointer shrink-0"
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => execCommand('insertUnorderedList')}
+                  title="Bullet List"
+                  className={`p-2 rounded transition-colors cursor-pointer shrink-0 ${
+                    activeFormats.ul
+                      ? 'bg-gray-200 text-gray-900'
+                      : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'
+                  }`}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <line x1="8" y1="6" x2="21" y2="6" />
+                    <line x1="8" y1="12" x2="21" y2="12" />
+                    <line x1="8" y1="18" x2="21" y2="18" />
+                    <line x1="3" y1="6" x2="3.01" y2="6" />
+                    <line x1="3" y1="12" x2="3.01" y2="12" />
+                    <line x1="3" y1="18" x2="3.01" y2="18" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => execCommand('insertOrderedList')}
+                  title="Numbered List"
+                  className={`p-2 rounded transition-colors cursor-pointer shrink-0 ${
+                    activeFormats.ol
+                      ? 'bg-gray-200 text-gray-900'
+                      : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'
+                  }`}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <line x1="10" y1="6" x2="21" y2="6" />
+                    <line x1="10" y1="12" x2="21" y2="12" />
+                    <line x1="10" y1="18" x2="21" y2="18" />
+                    <path d="M4 6h1v4" />
+                    <path d="M4 10h2" />
+                    <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    execCommand(
+                      'formatBlock',
+                      activeFormats.blockquote ? 'P' : 'BLOCKQUOTE'
+                    )
+                  }
+                  title="Pull Quote"
+                  className={`p-2 rounded transition-colors cursor-pointer shrink-0 ${
+                    activeFormats.blockquote
+                      ? 'bg-gray-200 text-gray-900'
+                      : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'
+                  }`}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z" />
+                    <path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    execCommand('formatBlock', activeFormats.pre ? 'P' : 'PRE')
+                  }
+                  title="Code / Monospace Block"
+                  className={`p-2 rounded transition-colors cursor-pointer shrink-0 ${
+                    activeFormats.pre
+                      ? 'bg-gray-200 text-gray-900'
+                      : 'text-gray-500 hover:text-gray-800 hover:bg-gray-200/50'
+                  }`}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="16 18 22 12 16 6" />
+                    <polyline points="8 6 2 12 8 18" />
+                  </svg>
+                </button>
+
+                <div className="w-px h-5 bg-gray-200 mx-1.5 shrink-0" />
+
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    saveRangeNow();
+                  }}
+                  onClick={() => {
+                    setIsImageModalOpen(true);
+                    setIsEditingImage(false);
+                    setIsInsertingImage(false);
+                    setModalImageUrl('');
+                    setImageFileName('');
+                    setImageCaption('');
+                    setImageCredit('');
+                    setImageKeywords([]);
+                    setImageKeywordInput('');
+                    setUploadedCloudSuccessMsg('');
+                    setImageSize('Full-Width (100%)');
+                    setImageAlignment('Center (No Wrap)');
+                  }}
+                  className="bg-[#fff4ed] hover:bg-[#ffe7d6] text-[#d9581a] font-bold text-[11px] uppercase tracking-widest px-3 py-1.5 rounded-lg flex items-center gap-1.5 ml-1 whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 21" />
+                  </svg>
+                  <span>Insert Image</span>
+                </button>
+              </div>
+
+              {/* Editor Writing Surface */}
+              <div className="flex-1 px-5 sm:px-10 pt-8 pb-10 flex flex-col relative">
+                <textarea
+                  ref={titleRef}
+                  placeholder="Add Title..."
+                  rows={1}
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    e.target.style.height = 'auto';
+                    e.target.style.height = `${e.target.scrollHeight}px`;
+                  }}
+                  className="w-full text-3xl sm:text-4xl font-serif font-bold text-[#131a26] placeholder:text-gray-300 border-none outline-none focus:ring-0 mb-4 bg-transparent resize-none overflow-hidden"
+                />
+
+                <textarea
+                  ref={subtitleRef}
+                  placeholder="Add Subheading / Deck..."
+                  rows={2}
+                  value={subtitle}
+                  onChange={(e) => {
+                    setSubtitle(e.target.value);
+                    e.target.style.height = 'auto';
+                    e.target.style.height = `${e.target.scrollHeight}px`;
+                  }}
+                  className="w-full text-lg sm:text-xl font-serif italic placeholder:italic text-gray-700 placeholder:text-gray-300 border-none outline-none focus:ring-0 mb-6 resize-none bg-transparent overflow-hidden"
+                />
+
+                {/* Floating Image Edit Toolbar */}
+                {hasSelectedFigure && (
+                  <div
+                    ref={imageToolbarRef}
+                    data-image-toolbar="true"
+                    className="fixed z-[200] max-w-[calc(100vw-16px)] bg-[#1a1b26] text-white rounded-xl shadow-xl flex flex-wrap sm:flex-nowrap items-center justify-center px-3 sm:px-5 py-2.5 gap-2.5 sm:gap-5 border border-gray-700/60"
+                    style={{
+                      top: `${figurePosition.top}px`,
+                      left: `${figurePosition.left}px`,
+                      transform: figurePosition.transform,
+                    }}
+                  >
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                        Size
+                      </span>
+                      {(['S', 'M', 'FULL'] as const).map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={(e) =>
+                            handleImageAction(
+                              sz === 'S'
+                                ? 'SIZE_S'
+                                : sz === 'M'
+                                ? 'SIZE_M'
+                                : 'SIZE_FULL',
+                              e
+                            )
+                          }
+                          className={`text-xs sm:text-sm font-bold cursor-pointer px-1.5 py-0.5 rounded transition-colors ${
+                            selectedSizeKey === sz
+                              ? 'bg-white/15 text-white'
+                              : 'text-gray-300 hover:text-white'
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="w-px h-5 bg-gray-600" />
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        title="Align Left (Wrap Text)"
+                        onClick={(e) => handleImageAction('ALIGN_LEFT', e)}
+                        className={`p-1 rounded cursor-pointer transition-colors ${
+                          selectedAlignKey === 'LEFT'
+                            ? 'bg-white/15 text-white'
+                            : 'text-gray-300 hover:text-white'
+                        }`}
+                      >
+                        <svg
+                          width="17"
+                          height="17"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <line x1="3" y1="6" x2="21" y2="6" />
+                          <line x1="3" y1="12" x2="15" y2="12" />
+                          <line x1="3" y1="18" x2="21" y2="18" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        title="Align Center"
+                        onClick={(e) => handleImageAction('ALIGN_CENTER', e)}
+                        className={`p-1 rounded cursor-pointer transition-colors ${
+                          selectedAlignKey === 'CENTER'
+                            ? 'bg-white/15 text-white'
+                            : 'text-gray-300 hover:text-white'
+                        }`}
+                      >
+                        <svg
+                          width="17"
+                          height="17"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <line x1="3" y1="6" x2="21" y2="6" />
+                          <line x1="6" y1="12" x2="18" y2="12" />
+                          <line x1="3" y1="18" x2="21" y2="18" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        title="Align Right (Wrap Text)"
+                        onClick={(e) => handleImageAction('ALIGN_RIGHT', e)}
+                        className={`p-1 rounded cursor-pointer transition-colors ${
+                          selectedAlignKey === 'RIGHT'
+                            ? 'bg-white/15 text-white'
+                            : 'text-gray-300 hover:text-white'
+                        }`}
+                      >
+                        <svg
+                          width="17"
+                          height="17"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <line x1="3" y1="6" x2="21" y2="6" />
+                          <line x1="9" y1="12" x2="21" y2="12" />
+                          <line x1="3" y1="18" x2="21" y2="18" />
+                        </svg>
+                      </button>
+                    </div>
+
+                    <div className="w-px h-5 bg-gray-600" />
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        title="Move Up"
+                        onClick={(e) => handleImageAction('MOVE_UP', e)}
+                        className="p-1 text-gray-300 hover:text-white cursor-pointer"
+                      >
+                        <svg
+                          width="17"
+                          height="17"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <polyline points="18 15 12 9 6 15" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        title="Move Down"
+                        onClick={(e) => handleImageAction('MOVE_DOWN', e)}
+                        className="p-1 text-gray-300 hover:text-white cursor-pointer"
+                      >
+                        <svg
+                          width="17"
+                          height="17"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </button>
+                    </div>
+
+                    <div className="w-px h-5 bg-gray-600" />
+
+                    <button
+                      type="button"
+                      title="Edit Image"
+                      onClick={(e) => handleImageAction('EDIT', e)}
+                      className="p-1 text-gray-300 hover:text-white cursor-pointer"
+                    >
+                      <svg
+                        width="17"
+                        height="17"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      title="Delete Image"
+                      onClick={(e) => handleImageAction('DELETE', e)}
+                      className="p-1 text-[#fca5a5] hover:text-red-400 cursor-pointer"
+                    >
+                      <svg
+                        width="17"
+                        height="17"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
+
+                {/* ContentEditable Body + Slash Command Menu */}
+                <div className="relative flex-1">
+                  {isEditorEmpty && (
+                    <div className="absolute left-0 top-1 text-gray-300 pointer-events-none text-lg select-none">
+                      Start writing or type / for plugins
+                    </div>
+                  )}
+
+                  {slashMenuOpen && filteredSlashPlugins.length > 0 && (
+                    <div
+                      className="absolute z-[160] w-[260px] bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 overflow-hidden"
+                      style={{
+                        top: `${slashCoords.top}px`,
+                        left: `${slashCoords.left}px`,
+                      }}
+                    >
+                      <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-gray-400 border-b border-gray-100 mb-1">
+                        Insert Plugin Block
+                      </div>
+                      {filteredSlashPlugins.map((plugin, idx) => (
+                        <button
+                          key={plugin.id}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            executeSlashPlugin(plugin.id);
+                          }}
+                          className={`w-full px-3 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                            idx === slashIndex
+                              ? 'bg-[#f0f5ff] text-[#1a65d6]'
+                              : 'hover:bg-gray-50 text-gray-800'
+                          }`}
+                        >
+                          <span className="w-7 h-7 rounded bg-gray-100 text-gray-700 font-bold text-[11px] flex items-center justify-center shrink-0">
+                            {plugin.badge}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold truncate">
+                              {plugin.label}
+                            </div>
+                            <div className="text-[11px] text-gray-400 truncate">
+                              {plugin.description}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div
+                    ref={editorRef}
+                    contentEditable
+                    suppressContentEditableWarning
+                    onClick={handleEditorClick}
+                    onKeyDown={handleEditorKeyDown}
+                    onDragStart={(e) => {
+                      const target = e.target as HTMLElement;
+                      const figure = target.closest('figure') as HTMLElement | null;
+                      if (!figure || !editorRef.current) return;
+                      draggedFigureRef.current = figure;
+                      figure.style.opacity = '0.35';
+                      figure.style.cursor = 'grabbing';
+                      if (e.dataTransfer) {
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', 'article-figure');
+                        try {
+                          const img = figure.querySelector('img');
+                          if (img) {
+                            e.dataTransfer.setDragImage(
+                              img,
+                              Math.min(img.clientWidth / 2, 80),
+                              Math.min(img.clientHeight / 2, 80)
+                            );
+                          }
+                        } catch {}
+                      }
+                    }}
+                    onDragOver={(e) => {
+                      if (!draggedFigureRef.current || !editorRef.current) return;
+                      e.preventDefault();
+                      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                      const editor = editorRef.current;
+                      let indicator = editor.querySelector('[data-drop-indicator]') as HTMLElement | null;
+                      if (!indicator) {
+                        indicator = document.createElement('div');
+                        indicator.setAttribute('data-drop-indicator', 'true');
+                        indicator.style.height = '3px';
+                        indicator.style.background = '#1a65d6';
+                        indicator.style.borderRadius = '2px';
+                        indicator.style.margin = '8px 0';
+                        indicator.style.pointerEvents = 'none';
+                      }
+                      const children = Array.from(editor.children).filter(
+                        (c) => c !== indicator && c !== draggedFigureRef.current
+                      );
+                      let inserted = false;
+                      for (const child of children) {
+                        const rect = child.getBoundingClientRect();
+                        if (e.clientY < rect.top + rect.height / 2) {
+                          editor.insertBefore(indicator, child);
+                          inserted = true;
+                          break;
+                        }
+                      }
+                      if (!inserted) editor.appendChild(indicator);
+                    }}
+                    onDrop={(e) => {
+                      if (!draggedFigureRef.current || !editorRef.current) return;
+                      e.preventDefault();
+                      const editor = editorRef.current;
+                      const figure = draggedFigureRef.current;
+                      const indicator = editor.querySelector('[data-drop-indicator]');
+                      figure.style.opacity = '1';
+                      figure.style.cursor = 'grab';
+                      if (indicator && indicator.parentNode === editor) {
+                        editor.insertBefore(figure, indicator);
+                        indicator.remove();
+                      } else {
+                        editor.appendChild(figure);
+                        if (indicator) indicator.remove();
+                      }
+                      if (!figure.nextSibling) {
+                        const p = document.createElement('p');
+                        p.innerHTML = '<br>';
+                        editor.appendChild(p);
+                      }
+                      draggedFigureRef.current = null;
+                      selectedFigureRef.current = figure;
+                      setHasSelectedFigure(true);
+                      syncSelectedFigureOutline(figure);
+                      computeFigureToolbarPosition(figure);
+                      checkFormats();
+                    }}
+                    onDragLeave={(e) => {
+                      if (editorRef.current && !editorRef.current.contains(e.relatedTarget as Node)) {
+                        const indicator = editorRef.current.querySelector('[data-drop-indicator]');
+                        if (indicator) indicator.remove();
+                      }
+                    }}
+                    onDragEnd={() => {
+                      if (editorRef.current) {
+                        const indicator = editorRef.current.querySelector('[data-drop-indicator]');
+                        if (indicator) indicator.remove();
+                      }
+                      if (draggedFigureRef.current) {
+                        draggedFigureRef.current.style.opacity = '1';
+                        draggedFigureRef.current.style.cursor = 'grab';
+                        draggedFigureRef.current = null;
+                      }
+                    }}
+                    onKeyUp={() => {
+                      checkFormats();
+                      detectSlashCommand();
+                    }}
+                    onMouseUp={checkFormats}
+                    onFocus={checkFormats}
+                    onInput={() => {
+                      checkFormats();
+                      detectSlashCommand();
+                    }}
+                    className="bbc-article-content w-full min-h-[430px] text-[18px] leading-[1.7] font-serif text-gray-800 pt-1 pb-6 focus:ring-0 outline-none bg-transparent transition-colors break-words [&_a]:text-[#e3120b] [&_a]:underline [&_a]:font-bold [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ml-6 [&_ol]:ml-6 [&_li]:mb-1.5 [&_blockquote]:border-l-4 [&_blockquote]:border-[#e3120b] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4 [&_blockquote]:text-gray-600 [&_blockquote]:bg-gray-50 [&_blockquote]:py-3 [&_blockquote]:pr-4 [&_blockquote]:flow-root [&_pre]:bg-gray-100 [&_pre]:p-4 [&_pre]:rounded [&_pre]:my-4 [&_pre]:whitespace-pre-wrap [&_pre]:flow-root"
+                  />
+                </div>
+
+                {tags.length > 0 && (
+                  <div className="mt-8 mb-2 border-t border-gray-200 pt-6 flex flex-wrap items-center gap-2">
+                    <span className="text-[12px] font-bold text-gray-400 uppercase tracking-widest mr-2">
+                      TAGS:
+                    </span>
+                    {tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="text-[12px] font-bold text-[#1a65d6] bg-[#f0f5ff] px-3 py-1.5 rounded uppercase tracking-wider"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
-            <h1 className="font-serif font-bold text-3xl sm:text-4xl lg:text-[42px] leading-[1.12] text-[#141414]">
-              {title.trim() || 'Headline preview'}
+            {/* Sidebar Toggle Button Beside Editor Card (Matches Reference Screenshot) */}
+            <button
+              type="button"
+              onClick={() => setIsSidebarVisible((v) => !v)}
+              title="Toggle Article Settings"
+              className="hidden lg:flex sticky top-[84px] shrink-0 p-1.5 bg-white text-gray-500 hover:text-gray-900 hover:bg-gray-50 border border-gray-200 rounded-lg shadow-sm transition-colors cursor-pointer"
+            >
+              {isSidebarVisible ? (
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                  <line x1="15" x2="15" y1="3" y2="21" />
+                  <path d="m8 9 3 3-3 3" />
+                </svg>
+              ) : (
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                  <line x1="15" x2="15" y1="3" y2="21" />
+                </svg>
+              )}
+            </button>
+          </div>
+
+          {/* Mobile Article Settings Toggle */}
+          <button
+            type="button"
+            onClick={() => setIsSidebarVisible((v) => !v)}
+            className="lg:hidden w-full py-2.5 px-4 bg-white border border-gray-200 rounded-xl text-xs font-bold uppercase tracking-widest text-[#131a26] flex items-center justify-between shadow-xs cursor-pointer"
+          >
+            <span>Article Settings</span>
+            <span>{isSidebarVisible ? 'Hide ▲' : 'Show ▼'}</span>
+          </button>
+
+          {/* Right Column: Article Settings Sidebar (BBC Categories ONLY in Economist Clone Layout) */}
+          {isSidebarVisible && (
+            <aside className="w-full lg:w-[345px] shrink-0 bg-white flex flex-col border border-gray-200 rounded-xl shadow-sm lg:sticky lg:top-[80px] lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto custom-scrollbar">
+              <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2.5">
+                <svg
+                  className="text-gray-400"
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+                <h3 className="font-bold text-xs uppercase tracking-widest text-[#131a26]">
+                  Article Settings
+                </h3>
+              </div>
+
+              <div className="p-5 flex-1">
+                {/* Tabs */}
+                <div className="flex w-full bg-gray-100/80 rounded-lg border border-gray-200/80 p-1 mb-6">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('DETAILS')}
+                    className={`flex-1 py-1.5 text-[11px] font-bold uppercase tracking-widest rounded-md transition-all cursor-pointer ${
+                      activeTab === 'DETAILS'
+                        ? 'bg-white shadow-xs text-[#131a26]'
+                        : 'text-gray-500 hover:text-gray-700'
+                    }`}
+                  >
+                    Details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('SEO')}
+                    className={`flex-1 py-1.5 text-[11px] font-bold uppercase tracking-widest rounded-md transition-all cursor-pointer ${
+                      activeTab === 'SEO'
+                        ? 'bg-white shadow-xs text-[#131a26]'
+                        : 'text-gray-500 hover:text-gray-700'
+                    }`}
+                  >
+                    SEO
+                  </button>
+                </div>
+
+                {activeTab === 'DETAILS' ? (
+                  <div className="space-y-6">
+                    {/* Select Category (Main) — All BBC Categories & Sub-Categories */}
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                        Select Category (Main)
+                      </label>
+                      <div className="relative">
+                        <select
+                          value={mainCategory}
+                          onChange={(e) => setMainCategory(e.target.value)}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-800 bg-white focus:outline-none focus:border-[#1a65d6] appearance-none cursor-pointer pr-9"
+                        >
+                          {BBC_ALL_CATEGORY_OPTIONS.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
+                        <svg
+                          className="w-4 h-4 text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </div>
+                    </div>
+
+                    {/* Select Sub-Categories (Optional, Max 5) — Unified 2-Column Checkbox List */}
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                        Select Sub-Categories (Optional, Max 5)
+                      </label>
+                      <div className="border border-gray-300 rounded-lg overflow-hidden">
+                        <div className="max-h-[240px] overflow-y-auto p-3 bg-white custom-scrollbar">
+                          <div className="grid grid-cols-2 gap-y-2.5 gap-x-2">
+                            {availableSubCatOptions.map((sub) => (
+                              <label
+                                key={sub}
+                                className="flex items-center gap-2 cursor-pointer group min-w-0"
+                                title={sub}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={selectedSubCats.includes(sub)}
+                                  onChange={() => toggleSubCat(sub)}
+                                  disabled={
+                                    !selectedSubCats.includes(sub) &&
+                                    selectedSubCats.length >= 5
+                                  }
+                                  className="w-4 h-4 text-[#1a65d6] border-gray-300 rounded focus:ring-0 cursor-pointer disabled:opacity-50 shrink-0"
+                                />
+                                <span
+                                  className={`text-[13px] truncate ${
+                                    selectedSubCats.includes(sub)
+                                      ? 'text-gray-900 font-semibold'
+                                      : 'text-gray-600 group-hover:text-gray-900'
+                                  }`}
+                                >
+                                  {sub}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-2">
+                        Selected: {selectedSubCats.length} / 5
+                      </p>
+                    </div>
+
+                    {/* Tags */}
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                        Tags
+                      </label>
+                      <div className="border border-gray-300 rounded-lg px-2.5 py-2 focus-within:border-[#1a65d6] bg-white flex flex-wrap gap-1.5 mb-1.5">
+                        {tags.map((tag) => (
+                          <span
+                            key={tag}
+                            onClick={() => removeTag(tag)}
+                            className="bg-blue-50 text-blue-700 text-xs font-bold px-2 py-1 rounded cursor-pointer hover:bg-blue-100 transition-colors flex items-center gap-1"
+                          >
+                            {tag}
+                            <svg
+                              width="11"
+                              height="11"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                            >
+                              <line x1="18" y1="6" x2="6" y2="18" />
+                              <line x1="6" y1="6" x2="18" y2="18" />
+                            </svg>
+                          </span>
+                        ))}
+                        <input
+                          type="text"
+                          aria-label="Article tags"
+                          value={tagInput}
+                          onChange={(e) => setTagInput(e.target.value)}
+                          onKeyDown={handleTagKeyDown}
+                          placeholder={
+                            tags.length === 0 ? 'Add more tags...' : ''
+                          }
+                          className="flex-1 min-w-[120px] text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none bg-transparent py-0.5 px-1"
+                          disabled={tags.length >= 8}
+                        />
+                      </div>
+                      <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest leading-relaxed">
+                        Press enter or comma to add • Click tag to remove •{' '}
+                        {tags.length} tags (max 8)
+                      </p>
+                    </div>
+
+                    {/* Read Duration */}
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                        Read Duration
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={60}
+                        value={readDuration}
+                        onChange={(e) => setReadDuration(e.target.value)}
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm font-bold text-gray-800 focus:outline-none focus:border-[#1a65d6]"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  /* SEO Tab */
+                  <div className="space-y-6">
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => autoGenerateSEO(true)}
+                        className="w-full bg-[#e3120b] hover:bg-[#b80f09] text-white font-bold text-xs uppercase tracking-widest py-3 rounded-lg flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
+                      >
+                        <svg
+                          width="17"
+                          height="17"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                        </svg>
+                        <span>Auto-Generate SEO</span>
+                      </button>
+                      <p className="text-[10px] text-gray-500 font-mono mt-3 leading-relaxed">
+                        Keyword &amp; meta description fill in automatically
+                        from your title and content. Edit any field to
+                        override.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                        Card Summary (SEO Lead)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={cardSummary}
+                        onChange={(e) => {
+                          setCardSummary(e.target.value);
+                          setEditedCardSummary(true);
+                        }}
+                        placeholder="Concise 1-2 sentence preview details."
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-[#1a65d6] resize-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                        Focus Keyword
+                      </label>
+                      <input
+                        type="text"
+                        value={focusKeyword}
+                        onChange={(e) => {
+                          setFocusKeyword(e.target.value);
+                          setEditedFocusKeyword(true);
+                        }}
+                        placeholder="e.g. Global Trade"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-[#1a65d6]"
+                      />
+                      {focusKeyword && (
+                        <div className="mt-2 space-y-1">
+                          <div
+                            className={`flex items-center gap-1.5 text-[10px] font-bold ${
+                              title
+                                .toLowerCase()
+                                .includes(focusKeyword.toLowerCase())
+                                ? 'text-green-600'
+                                : 'text-gray-400'
+                            }`}
+                          >
+                            <svg
+                              width="12"
+                              height="12"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                            >
+                              <path d="M20 6L9 17l-5-5" />
+                            </svg>
+                            The title includes the focus keyword.
+                          </div>
+                          <div
+                            className={`flex items-center gap-1.5 text-[10px] font-bold ${
+                              metaDescription
+                                .toLowerCase()
+                                .includes(focusKeyword.toLowerCase())
+                                ? 'text-green-600'
+                                : 'text-gray-400'
+                            }`}
+                          >
+                            <svg
+                              width="12"
+                              height="12"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                            >
+                              <path d="M20 6L9 17l-5-5" />
+                            </svg>
+                            The meta description includes the focus keyword.
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+                          Meta Description
+                        </label>
+                        <span
+                          className={`text-[10px] font-bold ${
+                            metaDescription.length > 160
+                              ? 'text-[#e3120b]'
+                              : 'text-gray-400'
+                          }`}
+                        >
+                          {metaDescription.length}/160
+                        </span>
+                      </div>
+                      <textarea
+                        rows={3}
+                        value={metaDescription}
+                        onChange={(e) => {
+                          setMetaDescription(e.target.value);
+                          setEditedMetaDescription(true);
+                        }}
+                        placeholder="Discover why... — the sentence shown under the title in Google."
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-[#1a65d6] resize-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="flex items-center gap-1.5 text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <circle cx="11" cy="11" r="8" />
+                          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        </svg>
+                        Preview in Search Results
+                      </label>
+                      <div className="border border-gray-200 rounded-lg p-4 bg-white shadow-sm mt-2">
+                        <div className="flex items-center gap-2.5 mb-1.5">
+                          <span className="inline-flex items-center gap-[2px] shrink-0">
+                            <span className="w-4 h-4 bg-[#18256d] text-white font-bold text-[9px] flex items-center justify-center">
+                              W
+                            </span>
+                            <span className="w-4 h-4 bg-[#18256d] text-white font-bold text-[9px] flex items-center justify-center">
+                              S
+                            </span>
+                            <span className="w-4 h-4 bg-[#18256d] text-white font-bold text-[9px] flex items-center justify-center">
+                              N
+                            </span>
+                          </span>
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-xs text-[#202124] font-semibold leading-tight">
+                              Washington States News
+                            </span>
+                            <span className="text-[11px] text-[#4d5156] leading-tight truncate">
+                              www.washingtonstatesnews.com › news › articles ›{' '}
+                              {slugPreview(title)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="text-[16px] text-[#1a0dab] font-medium hover:underline cursor-pointer mb-1 truncate">
+                          {title.trim() || 'Your Article Title — BBC News'}
+                        </div>
+                        <div className="text-[13px] text-[#4d5156] leading-snug line-clamp-2">
+                          {metaDescription.trim() ||
+                            cardSummary.trim() ||
+                            subtitle.trim() ||
+                            'Add a meta description to control the snippet shown in search results.'}
+                        </div>
+                      </div>
+                      <p className="text-[10px] text-gray-400 font-mono mt-3 leading-relaxed">
+                        This is how the article can appear on Google. Meta
+                        description drives the snippet under the link.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </aside>
+          )}
+        </div>
+      </div>
+
+      {/* Preview Mode View */}
+      {isPreviewMode && (
+        <div className="min-h-screen flex flex-col bg-white pb-16">
+          <div className="w-full bg-[#131a26] text-white flex items-center justify-between px-4 md:px-6 py-3 sticky top-0 z-[100]">
+            <div className="flex items-center gap-4">
+              <span className="bg-[#e3120b] text-white font-bold text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-sm">
+                PREVIEW MODE
+              </span>
+              <span className="hidden sm:inline text-gray-300 text-sm">
+                This is how your article with inline images will render on the
+                live feed.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsPreviewMode(false)}
+              className="text-white hover:text-gray-300 flex items-center gap-2 text-xs md:text-sm font-bold border border-gray-700 px-4 py-2 rounded transition-colors cursor-pointer"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+              EXIT PREVIEW
+            </button>
+          </div>
+
+          <article className="max-w-[1280px] mx-auto w-full px-4 sm:px-6 pt-6 sm:pt-8 pb-8">
+            <div className="flex items-center justify-between w-full pb-4 mb-6 border-b border-[#e6e6e6]">
+              <button
+                type="button"
+                onClick={() => setIsPreviewMode(false)}
+                className="text-[11px] font-bold text-[#767676] tracking-wider uppercase hover:text-[#0f0f0f] transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+                BACK TO EDITOR
+              </button>
+            </div>
+
+            {/* Category Breadcrumb Bar */}
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider mb-3">
+              <span className="text-[#bb1919]">{mainCategory}</span>
+            </div>
+
+            {/* Article Headline */}
+            <h1 className="font-serif font-bold text-3xl sm:text-4xl md:text-[42px] text-neutral-900 leading-[1.18] mb-3">
+              {title.trim() || 'Article Headline'}
             </h1>
 
+            {/* Article Sub-heading */}
             {subtitle.trim() && (
-              <p className="mt-3 text-lg text-neutral-600 leading-relaxed">
+              <p className="font-serif text-lg sm:text-xl text-neutral-600 leading-relaxed mb-4">
                 {subtitle}
               </p>
             )}
 
+            {/* Author Attribution, Save & Share Bar */}
             <AuthorProfile
               authorId={user.id}
               authorName={displayName}
+              authorEmail={user.email}
               authorBio={user.bio}
               authorPhoto={resolveMediaUrl(user.profile_picture)}
               authorLinkedin={user.linkedin_url}
@@ -873,766 +3220,352 @@ function WriterNewPostContent() {
               publishDate="Draft Preview"
               readTime={`${readDuration || '5'} min read`}
               disableLinks={true}
-              article={{ title: title.trim() || 'Draft Preview' }}
-            />
-
-            {resolvedCover &&
-              extractFirstImageSrc(editorHtml) !== resolvedCover && (
-                <figure className="my-6">
-                  <img
-                    src={resolvedCover}
-                    alt={title || 'Cover preview'}
-                    className="w-full max-h-[460px] object-cover rounded-sm"
-                  />
-                </figure>
-              )}
-
-            <div
-              className="bbc-article-content mt-6 text-[17px] leading-[1.7] text-[#141414]"
-              dangerouslySetInnerHTML={{
-                __html: editorHtml || '<p>Start writing in the editor to preview body formatting.</p>',
+              forceShowSave={true}
+              article={{
+                slug: slugPreview(title),
+                title: title.trim() || 'Draft Preview',
+                image: resolvedCover,
+                imageUrl: resolvedCover,
+                category: mainCategory,
+                date: 'Draft Preview',
+                author: displayName,
               }}
             />
 
-            {tags.length > 0 && (
-              <div className="mt-10 pt-6 border-t border-gray-200 flex flex-wrap gap-2">
-                {tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-3 py-1 bg-gray-100 text-neutral-700 text-xs font-bold rounded-full"
-                  >
-                    #{tag}
-                  </span>
-                ))}
-              </div>
-            )}
-          </article>
-        </main>
-      ) : (
-        /* Split Editor + Article Settings */
-        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 items-start">
-          {/* Left 8 cols: Editor */}
-          <div className="lg:col-span-8 space-y-4">
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-              {/* Headline & Subtitle Inputs */}
-              <div className="p-6 pb-4 border-b border-gray-100 space-y-3">
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Write a compelling BBC headline..."
-                  className="w-full text-2xl sm:text-3xl font-serif font-bold text-[#141414] placeholder:text-neutral-300 focus:outline-none"
-                />
-                <input
-                  type="text"
-                  value={subtitle}
-                  onChange={(e) => setSubtitle(e.target.value)}
-                  placeholder="Add an optional standfirst / sub-headline summarizing the story..."
-                  className="w-full text-base text-neutral-600 placeholder:text-neutral-300 focus:outline-none"
-                />
-              </div>
+            {/* Article Content & Right Sidebar */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mt-6">
+              {/* Main Story Column */}
+              <div className="lg:col-span-8 min-w-0">
+                {showSeparatePreviewHero && resolvedCover && (
+                  <div className="mb-6">
+                    <div className="relative aspect-[16/9.5] w-full overflow-hidden bg-neutral-100 rounded-xs">
+                      <img
+                        src={resolvedCover}
+                        alt={title.trim() || 'Article image'}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </div>
+                )}
 
-              {/* Sticky Rich Text Formatting Toolbar */}
-              <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center gap-1 sticky top-16 z-20">
-                <button
-                  type="button"
-                  onClick={handleUndo}
-                  title="Undo"
-                  className="px-2 py-1.5 rounded text-xs font-bold text-neutral-700 hover:bg-gray-200 cursor-pointer"
-                >
-                  ↺
-                </button>
-                <button
-                  type="button"
-                  onClick={handleRedo}
-                  title="Redo"
-                  className="px-2 py-1.5 rounded text-xs font-bold text-neutral-700 hover:bg-gray-200 cursor-pointer"
-                >
-                  ↻
-                </button>
-                <span className="w-px h-5 bg-gray-300 mx-1" />
-                <button
-                  type="button"
-                  onClick={() => execCmd('bold')}
-                  className="px-2.5 py-1.5 rounded text-xs font-bold text-neutral-800 hover:bg-gray-200 cursor-pointer"
-                >
-                  B
-                </button>
-                <button
-                  type="button"
-                  onClick={() => execCmd('italic')}
-                  className="px-2.5 py-1.5 rounded text-xs italic font-serif font-bold text-neutral-800 hover:bg-gray-200 cursor-pointer"
-                >
-                  I
-                </button>
-                <button
-                  type="button"
-                  onClick={() => execCmd('underline')}
-                  className="px-2.5 py-1.5 rounded text-xs underline font-bold text-neutral-800 hover:bg-gray-200 cursor-pointer"
-                >
-                  U
-                </button>
-                <span className="w-px h-5 bg-gray-300 mx-1" />
-                <button
-                  type="button"
-                  onClick={() => execCmd('formatBlock', '<h2>')}
-                  className="px-2.5 py-1.5 rounded text-xs font-bold text-neutral-700 hover:bg-gray-200 cursor-pointer"
-                >
-                  H2
-                </button>
-                <button
-                  type="button"
-                  onClick={() => execCmd('formatBlock', '<h3>')}
-                  className="px-2.5 py-1.5 rounded text-xs font-bold text-neutral-700 hover:bg-gray-200 cursor-pointer"
-                >
-                  H3
-                </button>
-                <button
-                  type="button"
-                  onClick={() => execCmd('formatBlock', '<p>')}
-                  className="px-2.5 py-1.5 rounded text-xs font-bold text-neutral-700 hover:bg-gray-200 cursor-pointer"
-                >
-                  P
-                </button>
-                <button
-                  type="button"
-                  onClick={handleToggleDropcap}
-                  title="Toggle Dropcap"
-                  className="px-2.5 py-1.5 rounded text-xs font-bold text-neutral-700 hover:bg-gray-200 cursor-pointer"
-                >
-                  A+
-                </button>
-                <span className="w-px h-5 bg-gray-300 mx-1" />
-                <button
-                  type="button"
-                  onClick={() => execCmd('insertUnorderedList')}
-                  className="px-2.5 py-1.5 rounded text-xs font-bold text-neutral-700 hover:bg-gray-200 cursor-pointer"
-                >
-                  • List
-                </button>
-                <button
-                  type="button"
-                  onClick={() => execCmd('insertOrderedList')}
-                  className="px-2.5 py-1.5 rounded text-xs font-bold text-neutral-700 hover:bg-gray-200 cursor-pointer"
-                >
-                  1. List
-                </button>
-                <button
-                  type="button"
-                  onClick={() => execCmd('formatBlock', '<blockquote>')}
-                  className="px-2.5 py-1.5 rounded text-xs font-bold text-neutral-700 hover:bg-gray-200 cursor-pointer"
-                >
-                  &ldquo; Quote
-                </button>
-                <button
-                  type="button"
-                  onClick={openLinkModal}
-                  className="px-2.5 py-1.5 rounded text-xs font-bold text-neutral-700 hover:bg-gray-200 cursor-pointer"
-                >
-                  Link
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    saveCurrentSelection();
-                    setImageModalOpen(true);
-                  }}
-                  className="ml-auto px-3 py-1.5 rounded bg-black text-white text-xs font-bold hover:bg-neutral-800 cursor-pointer"
-                >
-                  + Insert Image
-                </button>
-              </div>
-
-              {/* Floating Selected Inline Image Toolbar */}
-              {selectedFigure && (
                 <div
-                  data-image-toolbar="true"
-                  className="px-4 py-2 bg-slate-900 text-white text-xs flex flex-wrap items-center justify-between gap-2"
-                >
-                  <span className="font-bold uppercase tracking-wider text-[10px] text-slate-300">
-                    Selected Image
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => adjustSelectedFigureSize('small')}
-                      className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"
-                    >
-                      S
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => adjustSelectedFigureSize('medium')}
-                      className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"
-                    >
-                      M
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => adjustSelectedFigureSize('full')}
-                      className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"
-                    >
-                      Full
-                    </button>
-                    <span className="text-slate-600">|</span>
-                    <button
-                      type="button"
-                      onClick={() => adjustSelectedFigureAlign('left')}
-                      className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"
-                    >
-                      Left
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => adjustSelectedFigureAlign('center')}
-                      className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"
-                    >
-                      Center
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => adjustSelectedFigureAlign('right')}
-                      className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"
-                    >
-                      Right
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const img =
-                          selectedFigure.tagName === 'IMG'
-                            ? (selectedFigure as HTMLImageElement)
-                            : selectedFigure.querySelector('img');
-                        if (img?.src) setImageUrl(img.src);
-                      }}
-                      className="px-2 py-1 rounded bg-[#00508f] hover:bg-blue-800 cursor-pointer"
-                    >
-                      Use as Cover
-                    </button>
-                    <button
-                      type="button"
-                      onClick={removeSelectedFigure}
-                      className="px-2 py-1 rounded bg-[#bb1919] hover:bg-red-800 cursor-pointer"
-                    >
-                      Remove
-                    </button>
+                  className="bbc-article-content flow-root font-serif text-[17.5px] sm:text-[18.5px] text-neutral-800 leading-[1.7] break-words"
+                  dangerouslySetInnerHTML={{
+                    __html:
+                      previewContent || '<p>Start writing your article...</p>',
+                  }}
+                />
+
+                {tags.length > 0 && (
+                  <div className="mt-8 pt-5 border-t border-neutral-200 flex flex-wrap gap-2">
+                    {tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="inline-block bg-neutral-100 text-neutral-700 text-xs font-sans font-medium px-3.5 py-1.5 rounded-xs"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
                   </div>
-                </div>
-              )}
-
-              {/* ContentEditable Body */}
-              <div
-                ref={editorRef}
-                contentEditable
-                suppressContentEditableWarning
-                onInput={syncEditorContent}
-                onClick={handleEditorClick}
-                data-placeholder="Write your article report here..."
-                className="bbc-article-content min-h-[540px] p-6 focus:outline-none text-[16px] leading-[1.7] text-[#141414]"
-              />
-            </div>
-          </div>
-
-          {/* Right 4 cols: Article Settings Sidebar */}
-          <aside className="lg:col-span-4 space-y-4">
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-800">
-                  Article Settings
-                </h2>
-                <div className="flex items-center bg-gray-100 rounded p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setSidebarTab('DETAILS')}
-                    className={`px-3 py-1 rounded text-[11px] font-bold cursor-pointer ${
-                      sidebarTab === 'DETAILS'
-                        ? 'bg-white text-black shadow-sm'
-                        : 'text-neutral-500'
-                    }`}
-                  >
-                    DETAILS
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSidebarTab('SEO')}
-                    className={`px-3 py-1 rounded text-[11px] font-bold cursor-pointer ${
-                      sidebarTab === 'SEO'
-                        ? 'bg-white text-black shadow-sm'
-                        : 'text-neutral-500'
-                    }`}
-                  >
-                    SEO
-                  </button>
-                </div>
+                )}
               </div>
 
-              {sidebarTab === 'DETAILS' ? (
-                <div className="p-5 space-y-5">
-                  {/* Cover Image */}
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-2">
-                      Cover / Lead Image
-                    </label>
-                    {resolvedCover ? (
-                      <div className="relative rounded overflow-hidden border border-gray-200 mb-2">
-                        <img
-                          src={resolvedCover}
-                          alt="Article cover"
-                          className="w-full h-36 object-cover"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setImageUrl('')}
-                          className="absolute top-2 right-2 px-2 py-1 bg-black/75 text-white text-[10px] font-bold rounded cursor-pointer hover:bg-black"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ) : null}
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={isUploadingCover}
-                        onClick={() => coverInputRef.current?.click()}
-                        className="px-3 py-2 bg-neutral-900 text-white text-xs font-bold rounded hover:bg-neutral-800 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                      >
-                        {isUploadingCover ? <Spinner className="w-3.5 h-3.5" /> : null}
-                        <span>{isUploadingCover ? 'Uploading...' : 'Upload Image'}</span>
-                      </button>
-                      <input
-                        ref={coverInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleCoverFileSelect}
-                        className="hidden"
-                      />
-                      <input
-                        type="url"
-                        value={imageUrl}
-                        onChange={(e) => setImageUrl(e.target.value)}
-                        placeholder="Or paste image URL..."
-                        className="flex-1 min-w-0 border border-gray-300 rounded px-2.5 py-2 text-xs text-neutral-800 focus:outline-none focus:border-black"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Main Category */}
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1.5">
-                      BBC Main Category
-                    </label>
-                    <select
-                      value={mainCategory}
-                      onChange={(e) => setMainCategory(e.target.value)}
-                      className="w-full border border-gray-300 rounded px-3 py-2 text-sm font-medium text-neutral-900 bg-white focus:outline-none focus:border-black"
-                    >
-                      {BBC_MAIN_CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Sub-categories */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                        Sub-Categories ({selectedSubCats.length}/5)
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setShowAllSubCats((v) => !v)}
-                        className="text-[11px] font-bold text-[#00508f] hover:underline cursor-pointer"
-                      >
-                        {showAllSubCats ? 'Show Primary Only' : 'Browse All 84'}
-                      </button>
-                    </div>
-
-                    {selectedSubCats.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mb-2">
-                        {selectedSubCats.map((sub) => (
-                          <button
-                            key={sub}
-                            type="button"
-                            onClick={() => toggleSubCategory(sub)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black text-white text-[11px] font-bold cursor-pointer"
-                          >
-                            <span>{sub}</span>
-                            <span>×</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {!showAllSubCats ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {mainSubCategories.map((sub) => {
-                          const active = selectedSubCats.includes(sub);
-                          return (
-                            <button
-                              key={sub}
-                              type="button"
-                              onClick={() => toggleSubCategory(sub)}
-                              className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors cursor-pointer ${
-                                active
-                                  ? 'bg-[#bb1919] text-white border-[#bb1919]'
-                                  : 'bg-gray-50 text-neutral-700 border-gray-200 hover:border-gray-400'
-                              }`}
-                            >
-                              {sub}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="border border-gray-200 rounded p-2.5 bg-gray-50 space-y-2.5">
-                        <input
-                          type="text"
-                          value={subCatSearch}
-                          onChange={(e) => setSubCatSearch(e.target.value)}
-                          placeholder="Search all BBC sub-categories..."
-                          className="w-full border border-gray-300 rounded px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:border-black"
-                        />
-                        <div className="max-h-48 overflow-y-auto custom-scrollbar space-y-2.5 pr-1">
-                          {filteredSubGroups.map((group) => (
-                            <div key={group.mainName}>
-                              <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
-                                {group.mainName}
-                              </div>
-                              <div className="flex flex-wrap gap-1">
-                                {group.subcategories.map((sub) => {
-                                  const active = selectedSubCats.includes(sub);
-                                  return (
-                                    <button
-                                      key={sub}
-                                      type="button"
-                                      onClick={() => toggleSubCategory(sub)}
-                                      className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
-                                        active
-                                          ? 'bg-[#bb1919] text-white border-[#bb1919] font-bold'
-                                          : 'bg-white text-neutral-700 border-gray-200 hover:border-gray-400'
-                                      }`}
-                                    >
-                                      {sub}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Tags */}
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1.5">
-                      Tags ({tags.length}/8)
-                    </label>
-                    <form onSubmit={handleAddTag} className="flex gap-2 mb-2">
-                      <input
-                        type="text"
-                        value={tagInput}
-                        onChange={(e) => setTagInput(e.target.value)}
-                        placeholder="Add topic tag..."
-                        className="flex-1 border border-gray-300 rounded px-3 py-1.5 text-xs focus:outline-none focus:border-black"
-                      />
-                      <button
-                        type="submit"
-                        className="px-3 py-1.5 bg-neutral-800 text-white text-xs font-bold rounded hover:bg-black cursor-pointer"
-                      >
-                        Add
-                      </button>
-                    </form>
-                    {tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-neutral-700 rounded text-xs font-medium"
-                          >
-                            <span>#{tag}</span>
-                            <button
-                              type="button"
-                              onClick={() => setTags((p) => p.filter((t) => t !== tag))}
-                              className="text-neutral-400 hover:text-[#bb1919] cursor-pointer"
-                            >
-                              ×
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Read Duration */}
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1.5">
-                      Estimated Read Time (Minutes)
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={60}
-                      value={readDuration}
-                      onChange={(e) => setReadDuration(e.target.value)}
-                      className="w-28 border border-gray-300 rounded px-3 py-1.5 text-sm font-medium focus:outline-none focus:border-black"
-                    />
-                  </div>
-
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded text-[11px] text-slate-600 leading-relaxed">
-                    <strong>Editorial Workflow:</strong> Homepage section placement is assigned by an Admin during editorial review.
-                  </div>
-                </div>
-              ) : (
-                /* SEO Tab */
-                <div className="p-5 space-y-4">
-                  <button
-                    type="button"
-                    onClick={handleAutoGenerateSeo}
-                    className="w-full py-2 bg-[#00508f] hover:bg-blue-900 text-white text-xs font-bold rounded transition-colors cursor-pointer"
-                  >
-                    Auto-Generate SEO Metadata
-                  </button>
-
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1.5">
-                      Card Summary / Excerpt
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={cardSummary}
-                      onChange={(e) => setCardSummary(e.target.value)}
-                      placeholder="Short summary shown on newsroom cards..."
-                      className="w-full border border-gray-300 rounded px-3 py-2 text-xs text-neutral-900 focus:outline-none focus:border-black resize-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1.5">
-                      Focus Keyword
-                    </label>
-                    <input
-                      type="text"
-                      value={focusKeyword}
-                      onChange={(e) => setFocusKeyword(e.target.value)}
-                      placeholder="e.g. Global Trade"
-                      className="w-full border border-gray-300 rounded px-3 py-2 text-xs text-neutral-900 focus:outline-none focus:border-black"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                        Meta Description
-                      </label>
-                      <span
-                        className={`text-[10px] font-bold ${
-                          metaDescription.length > 160 ? 'text-[#bb1919]' : 'text-neutral-400'
-                        }`}
-                      >
-                        {metaDescription.length}/160
-                      </span>
-                    </div>
-                    <textarea
-                      rows={3}
-                      value={metaDescription}
-                      onChange={(e) => setMetaDescription(e.target.value)}
-                      placeholder="Search engine description (120-160 characters recommended)..."
-                      className="w-full border border-gray-300 rounded px-3 py-2 text-xs text-neutral-900 focus:outline-none focus:border-black resize-none"
-                    />
-                  </div>
-
-                  {/* Checklist */}
-                  <div className="p-3 bg-gray-50 border border-gray-200 rounded space-y-1.5 text-[11px]">
-                    <div className="font-bold text-neutral-700 mb-1">SEO Health</div>
-                    <div className={titleHasKw ? 'text-emerald-700' : 'text-neutral-500'}>
-                      {titleHasKw ? '✓' : '○'} Focus keyword appears in headline
-                    </div>
-                    <div className={bodyHasKw ? 'text-emerald-700' : 'text-neutral-500'}>
-                      {bodyHasKw ? '✓' : '○'} Focus keyword appears in article body
-                    </div>
-                    <div
-                      className={
-                        metaDescription.length >= 110 && metaDescription.length <= 165
-                          ? 'text-emerald-700'
-                          : 'text-neutral-500'
-                      }
-                    >
-                      {metaDescription.length >= 110 && metaDescription.length <= 165 ? '✓' : '○'}{' '}
-                      Meta description optimal length
-                    </div>
-                  </div>
-
-                  {/* Google Search Preview with BBC branding */}
-                  <div className="p-3.5 border border-gray-200 rounded bg-white">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-2">
-                      Search Result Preview
-                    </div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="inline-flex items-center gap-[1px]">
-                        <span className="w-3.5 h-3.5 bg-black text-white font-bold text-[8px] flex items-center justify-center">
-                          B
-                        </span>
-                        <span className="w-3.5 h-3.5 bg-black text-white font-bold text-[8px] flex items-center justify-center">
-                          B
-                        </span>
-                        <span className="w-3.5 h-3.5 bg-black text-white font-bold text-[8px] flex items-center justify-center">
-                          C
-                        </span>
-                      </span>
-                      <span className="text-[11px] text-neutral-600 truncate">
-                        www.bbc.com › news › articles › {slugPreview(title)}
-                      </span>
-                    </div>
-                    <div className="text-[15px] font-medium text-[#1a0dab] leading-snug line-clamp-2">
-                      {title.trim() || 'Headline Preview — BBC News'}
-                    </div>
-                    <p className="text-xs text-neutral-600 mt-1 line-clamp-2">
-                      {metaDescription.trim() ||
-                        cardSummary.trim() ||
-                        subtitle.trim() ||
-                        'Read comprehensive coverage and analysis from BBC News.'}
-                    </p>
-                  </div>
-                </div>
-              )}
+              {/* Right Sidebar Ad Area */}
+              <ArticleSidebarAds />
             </div>
-          </aside>
+          </article>
         </div>
       )}
 
-      {/* Insert Image Modal */}
-      {imageModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4">
-          <form
-            onSubmit={handleInsertInlineImage}
-            className="bg-white rounded-xl max-w-[460px] w-full p-6 shadow-2xl border border-gray-200 space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-serif font-bold text-[#141414]">
-                Insert Article Image
-              </h3>
+      {/* Insert / Edit Article Image Modal (Economist Clone Layout) */}
+      {isImageModalOpen && (
+        <div className="fixed inset-0 bg-[#0f172a]/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-[500px] overflow-hidden flex flex-col">
+            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <svg
+                  className="text-[#e3120b]"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+                <h3 className="font-bold text-[#131a26] text-[13px] uppercase tracking-wider">
+                  {isEditingImage
+                    ? 'Edit Article Image'
+                    : 'Insert Article Image'}
+                </h3>
+              </div>
               <button
                 type="button"
-                onClick={() => setImageModalOpen(false)}
-                className="text-neutral-400 hover:text-black cursor-pointer"
+                onClick={closeImageModal}
+                className="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
               >
-                ✕
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1.5">
-                Upload Image (WebP)
-              </label>
-              <button
-                type="button"
-                disabled={isUploadingInline}
-                onClick={() => modalImageInputRef.current?.click()}
-                className="w-full py-2.5 border border-dashed border-gray-400 rounded text-xs font-bold text-neutral-700 hover:border-black cursor-pointer"
-              >
-                {isUploadingInline ? 'Uploading & Optimizing...' : 'Choose Image File'}
-              </button>
-              <input
-                ref={modalImageInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleInlineModalFileSelect}
-                className="hidden"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1.5">
-                Or Paste Image URL
-              </label>
-              <input
-                type="url"
-                value={modalImageUrl}
-                onChange={(e) => setModalImageUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full border border-gray-300 rounded px-3 py-2 text-xs focus:outline-none focus:border-black"
-              />
-            </div>
-
-            {modalImageUrl.trim() && (
-              <img
-                src={resolveMediaUrl(modalImageUrl.trim())}
-                alt="Preview"
-                className="w-full h-36 object-cover rounded border border-gray-200"
-              />
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
-                  Caption (Optional)
+            <div className="p-6 overflow-y-auto max-h-[72vh]">
+              {/* Paste Image URL */}
+              <div className="mb-4">
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                  Paste Image URL
                 </label>
                 <input
                   type="text"
-                  value={modalCaption}
-                  onChange={(e) => setModalCaption(e.target.value)}
-                  placeholder="Photo credit or caption"
-                  className="w-full border border-gray-300 rounded px-3 py-1.5 text-xs focus:outline-none focus:border-black"
+                  value={modalImageUrl}
+                  onChange={(e) => setModalImageUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full border border-gray-300 rounded px-3 py-2 text-sm text-gray-800 focus:outline-none focus:border-[#1a65d6] transition-colors"
                 />
               </div>
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
-                  Alt Text
+
+              <div className="flex items-center gap-4 my-4">
+                <div className="h-px bg-gray-200 flex-1" />
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                  OR UPLOAD FILE
+                </span>
+                <div className="h-px bg-gray-200 flex-1" />
+              </div>
+
+              {/* Choose Computer File */}
+              <div className="mb-5">
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                  Choose Computer File
+                </label>
+                <div className="border border-dashed border-gray-400 rounded p-4 flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer relative">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files[0]) {
+                        handleFileUpload(e.target.files[0]);
+                      }
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                  <span className="text-sm font-mono text-gray-700 flex items-center gap-2 truncate max-w-full">
+                    {isUploadingCloud ? (
+                      <>
+                        <Spinner className="w-4 h-4 text-gray-500" />
+                        <span>Uploading...</span>
+                      </>
+                    ) : imageFileName ? (
+                      imageFileName
+                    ) : modalImageUrl ? (
+                      'current_image.webp'
+                    ) : (
+                      'Choose File No file chosen'
+                    )}
+                  </span>
+                </div>
+                {uploadedCloudSuccessMsg && (
+                  <div className="mt-2 text-[10px] font-bold text-green-600 uppercase tracking-widest flex items-center gap-1">
+                    {uploadedCloudSuccessMsg}
+                  </div>
+                )}
+              </div>
+
+              {modalImageUrl.trim() && (
+                <div className="mb-5 rounded overflow-hidden border border-gray-200 bg-gray-50">
+                  <img
+                    src={resolveMediaUrl(modalImageUrl.trim())}
+                    alt="Image preview"
+                    className="w-full h-36 object-cover"
+                  />
+                </div>
+              )}
+
+              {/* Image Keywords */}
+              <div className="mb-5">
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                  Image Keyword (Max 4)
+                </label>
+                <div className="w-full border border-gray-300 rounded px-2 py-1.5 flex flex-wrap gap-2 items-center focus-within:border-[#1a65d6] transition-colors bg-white">
+                  {imageKeywords.map((kw) => (
+                    <span
+                      key={kw}
+                      onClick={() => removeImageKeyword(kw)}
+                      className="bg-[#f0f5ff] text-[#1a65d6] text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded cursor-pointer flex items-center gap-1 hover:bg-orange-100 transition-colors"
+                    >
+                      {kw}
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </span>
+                  ))}
+                  <input
+                    type="text"
+                    aria-label="Image keyword"
+                    value={imageKeywordInput}
+                    onChange={(e) => setImageKeywordInput(e.target.value)}
+                    onKeyDown={handleImageKeywordKeyDown}
+                    placeholder={
+                      imageKeywords.length === 0
+                        ? 'e.g. politics, space...'
+                        : ''
+                    }
+                    className="flex-1 min-w-[120px] text-sm text-gray-800 focus:outline-none bg-transparent py-1 px-1"
+                    disabled={imageKeywords.length >= 4}
+                  />
+                </div>
+                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest leading-relaxed mt-1">
+                  Press enter, space, or comma to add • Click tag to remove
+                </p>
+              </div>
+
+              {/* Caption */}
+              <div className="mb-5">
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                  Image Caption / Alt Text
                 </label>
                 <input
                   type="text"
-                  value={modalAltText}
-                  onChange={(e) => setModalAltText(e.target.value)}
-                  placeholder="Describe the image"
-                  className="w-full border border-gray-300 rounded px-3 py-1.5 text-xs focus:outline-none focus:border-black"
+                  value={imageCaption}
+                  onChange={(e) => setImageCaption(e.target.value)}
+                  placeholder="Describe this image..."
+                  className="w-full border border-gray-300 rounded px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-[#1a65d6]"
                 />
+              </div>
+
+              {/* Credit */}
+              <div className="mb-6">
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                  Image Credit / Source (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={imageCredit}
+                  onChange={(e) => setImageCredit(e.target.value)}
+                  placeholder="e.g. Getty Images, AP Photo"
+                  className="w-full border border-gray-300 rounded px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-[#1a65d6]"
+                />
+              </div>
+
+              {/* Size & Position */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                    Image Size
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={imageSize}
+                      onChange={(e) => setImageSize(e.target.value)}
+                      className="w-full border border-gray-300 rounded px-3 py-2 text-sm text-gray-800 focus:outline-none focus:border-[#e3120b] bg-white appearance-none cursor-pointer pr-10"
+                    >
+                      <option>Small (Width: 250px)</option>
+                      <option>Medium (Width: 450px)</option>
+                      <option>Full-Width (100%)</option>
+                    </select>
+                    <svg
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">
+                    Position Alignment
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={imageAlignment}
+                      onChange={(e) => setImageAlignment(e.target.value)}
+                      className="w-full border border-gray-300 rounded px-3 py-2 text-sm text-gray-800 focus:outline-none focus:border-[#e3120b] bg-white appearance-none cursor-pointer pr-10"
+                    >
+                      <option>Left (Wrap Text Right)</option>
+                      <option>Center (No Wrap)</option>
+                      <option>Right (Wrap Text Left)</option>
+                    </select>
+                    <svg
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={modalSetAsCover}
-                onChange={(e) => setModalSetAsCover(e.target.checked)}
-              />
-              <span>Also use as cover image if none is set</span>
-            </label>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setImageModalOpen(false)}
-                className="px-4 py-2 border border-gray-300 rounded text-xs font-bold text-neutral-700 cursor-pointer"
+                onClick={closeImageModal}
+                className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[11px] uppercase tracking-widest px-6 py-2.5 rounded transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
-                type="submit"
-                disabled={!modalImageUrl.trim() || isUploadingInline}
-                className="px-4 py-2 bg-black text-white rounded text-xs font-bold hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
+                type="button"
+                disabled={isInsertingImage || isUploadingCloud}
+                onClick={handleInsertImage}
+                className="bg-[#e3120b] hover:bg-[#b80f09] text-white font-bold text-[11px] uppercase tracking-widest px-8 py-2.5 rounded transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                Insert Into Body
+                {isInsertingImage
+                  ? 'INSERTING...'
+                  : isEditingImage
+                  ? 'Update Image'
+                  : 'Insert Image'}
               </button>
             </div>
-          </form>
+          </div>
         </div>
       )}
 
       {/* Insert Link Modal */}
-      {linkModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4">
+      {isLinkModalOpen && (
+        <div className="fixed inset-0 bg-[#0f172a]/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4">
           <form
-            onSubmit={handleInsertLink}
+            onSubmit={handleApplyLink}
             className="bg-white rounded-xl max-w-[420px] w-full p-6 shadow-2xl border border-gray-200 space-y-4"
           >
-            <h3 className="text-lg font-serif font-bold text-[#141414]">Insert Link</h3>
+            <h3 className="text-lg font-serif font-bold text-[#131a26]">
+              Insert Link
+            </h3>
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1.5">
                 Link Text
               </label>
               <input
@@ -1640,33 +3573,33 @@ function WriterNewPostContent() {
                 value={linkTextInput}
                 onChange={(e) => setLinkTextInput(e.target.value)}
                 placeholder="Highlighted phrase"
-                className="w-full border border-gray-300 rounded px-3 py-2 text-xs focus:outline-none focus:border-black"
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#1a65d6]"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1.5">
                 Destination URL
               </label>
               <input
-                type="url"
+                type="text"
                 required
                 value={linkUrlInput}
                 onChange={(e) => setLinkUrlInput(e.target.value)}
                 placeholder="https://www.bbc.com/..."
-                className="w-full border border-gray-300 rounded px-3 py-2 text-xs focus:outline-none focus:border-black"
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#1a65d6]"
               />
             </div>
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => setLinkModalOpen(false)}
-                className="px-4 py-2 border border-gray-300 rounded text-xs font-bold text-neutral-700 cursor-pointer"
+                onClick={() => setIsLinkModalOpen(false)}
+                className="px-4 py-2 border border-gray-300 rounded text-xs font-bold uppercase tracking-wider text-gray-700 hover:bg-gray-50 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-black text-white rounded text-xs font-bold cursor-pointer"
+                className="px-5 py-2 bg-[#131a26] hover:bg-black text-white rounded text-xs font-bold uppercase tracking-wider cursor-pointer"
               >
                 Apply Link
               </button>
@@ -1674,7 +3607,7 @@ function WriterNewPostContent() {
           </form>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

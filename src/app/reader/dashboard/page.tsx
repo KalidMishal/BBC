@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useState, useCallback, useRef } from 'react
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  ArrowLeft,
   Bookmark,
   CircleUserRound,
   Headphones,
@@ -737,10 +738,21 @@ function ReaderDashboardContent() {
 
   return (
     <div className="min-h-screen bg-[#f4f4f4] flex flex-col font-sans text-[#141414]">
-      {/* Single Top Header Bar: centered Reader Dashboard heading + Profile pill on right */}
+      {/* Single Top Header Bar: Back to Home on left, centered Reader Dashboard heading, Profile pill on right */}
       <header className="sticky top-0 z-40 w-full bg-white border-b border-[#e0e0e0]">
         <div className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 h-16 sm:h-[76px] flex items-center justify-between gap-2">
-          <div className="flex-1 min-w-0" aria-hidden="true" />
+          <div className="flex-1 min-w-0 flex items-center">
+            <Link
+              href="/"
+              scroll={true}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'instant' })}
+              aria-label="Back to Home"
+              className="inline-flex items-center gap-2 p-1.5 sm:px-3.5 sm:py-1.5 rounded-full border border-neutral-200 hover:border-neutral-400 bg-white text-xs sm:text-sm font-semibold text-neutral-700 hover:text-[#141414] transition-colors shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Back to Home</span>
+            </Link>
+          </div>
           <h1 className="text-[20px] sm:text-[32px] font-bold tracking-tight text-[#141414] text-center whitespace-nowrap shrink-0">
             Reader Dashboard
           </h1>
@@ -752,17 +764,25 @@ function ReaderDashboardContent() {
               className="flex items-center gap-2 sm:gap-2.5 p-1 sm:pl-1.5 sm:pr-3 sm:py-1 rounded-full border border-neutral-200 hover:border-neutral-400 bg-white transition cursor-pointer"
               aria-label="Open account menu"
             >
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden bg-neutral-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
-                {avatarPhoto && !photoLoadError ? (
-                  <img
-                    src={avatarPhoto}
-                    alt={displayName}
-                    className="w-full h-full object-cover"
-                    onError={() => setPhotoLoadError(true)}
-                  />
-                ) : (
-                  <span>{displayName.charAt(0).toUpperCase()}</span>
-                )}
+              <div className="relative shrink-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden bg-neutral-900 text-white text-xs font-bold flex items-center justify-center">
+                  {avatarPhoto && !photoLoadError ? (
+                    <img
+                      src={avatarPhoto}
+                      alt={displayName}
+                      className="w-full h-full object-cover"
+                      onError={() => setPhotoLoadError(true)}
+                    />
+                  ) : (
+                    <span>{displayName.charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+                <span
+                  data-testid="reader-active-status-dot"
+                  aria-label="Active user"
+                  title="Active"
+                  className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#00be81] border-2 border-white rounded-full pointer-events-none shadow-xs"
+                />
               </div>
               <span className="hidden sm:inline text-xs font-bold text-neutral-900 max-w-[90px] md:max-w-[130px] truncate">
                 {displayName}

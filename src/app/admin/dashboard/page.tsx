@@ -3,10 +3,14 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { CheckCircle2, Download, FileText, Users } from 'lucide-react';
 import ProfileDrawer from '../../../components/ProfileDrawer';
 import ReaderProfileSettingsModal from '../../../components/ReaderProfileSettingsModal';
+import BrandLogo from '../../../components/BrandLogo';
 import { SkeletonPage, Spinner } from '../../../components/Skeletons';
 import UsersTab from './UsersTab';
+import InquiriesTab from './InquiriesTab';
+import LeadershipTab from './LeadershipTab';
 import { API_BASE_URL, resolveMediaUrl } from '../../../lib/api';
 import {
   authHeaders,
@@ -18,11 +22,8 @@ import {
   updateStoredUser,
 } from '../../../lib/auth';
 import {
-  ALL_BBC_SUBCATEGORIES,
-  BBC_MAIN_CATEGORIES,
+  BBC_ALL_CATEGORY_OPTIONS,
   BBC_PLACEMENTS,
-  getPlacementShortLabel,
-  getSubcategoriesForMain,
 } from '../../../data/editorialConfig';
 import { AuthUser, EditorialPost } from '../../../types';
 
@@ -31,6 +32,7 @@ type AdminTabKey =
   | 'newsletter'
   | 'publishedPosts'
   | 'users'
+  | 'leadership'
   | 'manageAds'
   | 'contactSubmissions'
   | 'advertiseLeads'
@@ -66,6 +68,11 @@ const ADMIN_NAV_ITEMS: AdminSidebarItem[] = [
     key: 'users',
     label: 'Users',
     description: 'Administer Reader, Writer, and Admin accounts and editorial roles.',
+  },
+  {
+    key: 'leadership',
+    label: 'Leadership',
+    description: 'Manage leadership sections and team members shown on /leadership.',
   },
   {
     key: 'manageAds',
@@ -122,6 +129,33 @@ function formatDate(dateStr?: string | null): string {
   });
 }
 
+function formatSubmittedTimestamp(dateStr?: string | null): string {
+  if (!dateStr) return 'Recently';
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function getPostExcerpt(post: EditorialPost): string {
+  const raw =
+    post.cardSummary ||
+    post.card_summary ||
+    post.subtitle ||
+    post.summary ||
+    '';
+  const cleaned = raw.trim();
+  if (cleaned) return cleaned;
+  const plain = (post.content || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return plain;
+}
+
 function AdminDashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -141,7 +175,6 @@ function AdminDashboardContent() {
   const [publishedError, setPublishedError] = useState('');
   const [pubSearch, setPubSearch] = useState('');
   const [pubCategory, setPubCategory] = useState('');
-  const [pubSubCategory, setPubSubCategory] = useState('');
   const [pubPlacement, setPubPlacement] = useState('');
   const [pubSortByViews, setPubSortByViews] = useState(false);
   const [pubPage, setPubPage] = useState(1);
@@ -155,6 +188,7 @@ function AdminDashboardContent() {
   // Delete published post modal
   const [deletingPost, setDeletingPost] = useState<EditorialPost | null>(null);
   const [isDeletingPost, setIsDeletingPost] = useState(false);
+  const [isBackingUp, setIsBackingUp] = useState(false);
 
   // Drawer / Settings / Mobile nav
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -213,7 +247,6 @@ function AdminDashboardContent() {
       });
       if (pubSearch.trim()) params.set('search', pubSearch.trim());
       if (pubCategory) params.set('category', pubCategory);
-      if (pubSubCategory) params.set('subcategory', pubSubCategory);
       if (pubPlacement) params.set('placement', pubPlacement);
       if (pubSortByViews) params.set('sortByViews', 'true');
 
@@ -243,7 +276,7 @@ function AdminDashboardContent() {
     } finally {
       setLoadingPublished(false);
     }
-  }, [pubPage, pubSearch, pubCategory, pubSubCategory, pubPlacement, pubSortByViews, router]);
+  }, [pubPage, pubSearch, pubCategory, pubPlacement, pubSortByViews, router]);
 
   useEffect(() => {
     const token = getAuthToken();
@@ -309,7 +342,7 @@ function AdminDashboardContent() {
     fetchPendingPosts();
   }, [router, fetchPendingPosts]);
 
-  // Fetch published posts initially (for live count metric) and whenever filters/page change
+  // Fetch published posts initially and whenever active tab or filters change
   useEffect(() => {
     if (!authChecked) return;
     fetchPublishedPosts();
@@ -370,13 +403,31 @@ function AdminDashboardContent() {
     router.push('/');
   };
 
-  const availableSubCategories = useMemo(() => {
-    if (pubCategory) {
-      const scoped = getSubcategoriesForMain(pubCategory);
-      return scoped.length > 0 ? scoped : ALL_BBC_SUBCATEGORIES;
+  const handleBackupArticlesZip = async () => {
+    if (isBackingUp) return;
+    setIsBackingUp(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/admin/backup-articles-zip`, {
+        headers: authHeaders(),
+      });
+      if (!res.ok) {
+        throw new Error('Failed to generate articles backup');
+      }
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bbc_articles_backup_${new Date().toISOString().slice(0, 10)}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Backup download error:', err);
+    } finally {
+      setIsBackingUp(false);
     }
-    return ALL_BBC_SUBCATEGORIES;
-  }, [pubCategory]);
+  };
 
   if (!authChecked || !user) {
     return <SkeletonPage />;
@@ -385,6 +436,7 @@ function AdminDashboardContent() {
   const activeNavMeta =
     ADMIN_NAV_ITEMS.find((i) => i.key === activeTab) || ADMIN_NAV_ITEMS[0];
   const displayName = profileData.fullName || getDisplayName(user);
+  const firstName = displayName.trim().split(' ')[0] || displayName;
   const avatarSrc = resolveMediaUrl(profileData.photo || user.profile_picture);
 
   return (
@@ -399,39 +451,33 @@ function AdminDashboardContent() {
 
       {/* Left Dark Editorial Control Sidebar (12 NY Capital Items) */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-[268px] bg-[#131a26] text-white flex flex-col justify-between flex-shrink-0 transition-transform duration-200 ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-[300px] bg-[#131a26] text-white flex flex-col justify-between flex-shrink-0 transition-transform duration-200 ${
           mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         <div className="p-5 overflow-y-auto custom-scrollbar flex-1">
-          {/* Inverted BBC 3-box logo */}
-          <Link href="/" className="flex items-center gap-2.5 mb-2">
-            <span className="flex items-center gap-[3px]">
-              <span className="w-[24px] h-[24px] bg-white text-[#131a26] font-bold text-[14px] flex items-center justify-center leading-none">
-                B
-              </span>
-              <span className="w-[24px] h-[24px] bg-white text-[#131a26] font-bold text-[14px] flex items-center justify-center leading-none">
-                B
-              </span>
-              <span className="w-[24px] h-[24px] bg-white text-[#131a26] font-bold text-[14px] flex items-center justify-center leading-none">
-                C
-              </span>
-            </span>
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-300">
-              Admin Desk
-            </span>
-          </Link>
-          <p className="text-[11px] font-semibold text-slate-400 mb-5">
-            BBC Editorial Control Center
-          </p>
+          {/* Centered Brand Logo */}
+          <div className="flex justify-center mb-6 pt-1">
+            <Link
+              href="/"
+              scroll={true}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'instant' })}
+              className="flex items-center cursor-pointer hover:opacity-90 transition-opacity"
+              aria-label="Washington States News Home"
+            >
+              <BrandLogo onDark mainClassName="h-6" />
+            </Link>
+          </div>
 
           <Link
             href="/"
-            className="w-full mb-5 px-3 py-2 rounded border border-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2 transition-colors"
+            scroll={true}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'instant' })}
+            className="w-full mb-5 px-3 py-2.5 rounded border border-slate-700 text-[14px] font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2 transition-colors cursor-pointer"
           >
             <svg
-              width="14"
-              height="14"
+              width="15"
+              height="15"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -443,7 +489,7 @@ function AdminDashboardContent() {
             <span>Back to Home</span>
           </Link>
 
-          <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-2 mb-2">
+          <div className="text-[12px] font-bold uppercase tracking-widest text-slate-400 px-2 mb-2.5">
             Admin Modules
           </div>
 
@@ -464,7 +510,7 @@ function AdminDashboardContent() {
                   key={item.key}
                   type="button"
                   onClick={() => handleSelectTab(item.key)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded text-[13px] font-medium transition-colors text-left cursor-pointer ${
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded text-[15px] font-medium transition-colors text-left cursor-pointer ${
                     isActive
                       ? 'bg-[#212c3f] text-white font-bold border-l-[3px] border-[#bb1919]'
                       : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
@@ -473,7 +519,7 @@ function AdminDashboardContent() {
                   <span className="truncate pr-2">{item.label}</span>
                   {badgeValue !== null && (
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
+                      className={`text-[12px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
                         isActive
                           ? 'bg-[#bb1919] text-white'
                           : 'bg-slate-800 text-slate-300'
@@ -486,29 +532,6 @@ function AdminDashboardContent() {
               );
             })}
           </nav>
-        </div>
-
-        {/* Bottom Admin Badge */}
-        <div className="p-4 border-t border-slate-800 bg-[#0f1520]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full overflow-hidden bg-slate-700 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
-              {avatarSrc ? (
-                <img
-                  src={avatarSrc}
-                  alt={displayName}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span>{displayName.charAt(0).toUpperCase()}</span>
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-white truncate">{displayName}</p>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                {user.is_default_admin ? '★ Default Admin' : 'Admin'}
-              </p>
-            </div>
-          </div>
         </div>
       </aside>
 
@@ -538,37 +561,38 @@ function AdminDashboardContent() {
             </button>
             <div className="min-w-0">
               <h1 className="text-lg sm:text-xl font-bold text-[#141414] truncate">
-                {activeNavMeta.label}
+                My Workspace
               </h1>
               <p className="hidden sm:block text-xs text-neutral-500 truncate">
-                {activeNavMeta.description}
+                Welcome back, {firstName || displayName} admin!
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              href="/writer/new-post?mode=new"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 border border-gray-300 bg-white text-neutral-800 text-xs font-bold rounded hover:bg-gray-50 transition-colors"
-            >
-              <span>+ Write Article</span>
-            </Link>
-
             <button
               type="button"
               onClick={() => setIsDrawerOpen(true)}
               className="flex items-center gap-2 py-1.5 px-2.5 rounded-full border border-gray-200 hover:border-gray-400 bg-white transition-colors cursor-pointer"
             >
-              <div className="w-7 h-7 rounded-full overflow-hidden bg-neutral-900 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
-                {avatarSrc ? (
-                  <img
-                    src={avatarSrc}
-                    alt={displayName}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span>{displayName.charAt(0).toUpperCase()}</span>
-                )}
+              <div className="relative flex-shrink-0">
+                <div className="w-7 h-7 rounded-full overflow-hidden bg-neutral-900 text-white text-xs font-bold flex items-center justify-center">
+                  {avatarSrc ? (
+                    <img
+                      src={avatarSrc}
+                      alt={displayName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span>{displayName.charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+                <span
+                  data-testid="admin-active-status-dot"
+                  aria-label="Active user"
+                  title="Active"
+                  className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#00be81] border-2 border-white rounded-full pointer-events-none shadow-xs"
+                />
               </div>
               <span className="hidden md:inline text-xs font-bold text-neutral-800 max-w-[130px] truncate">
                 {displayName}
@@ -595,185 +619,200 @@ function AdminDashboardContent() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div
                 onClick={() => handleSelectTab('overview')}
-                className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm hover:border-gray-300 transition-colors cursor-pointer"
+                className="bg-white border border-slate-200/90 border-l-4 border-l-purple-500 rounded-xl px-5 py-4 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all cursor-pointer flex items-center justify-between gap-4"
               >
-                <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                  Pending Reviews
-                </div>
-                <div className="mt-2 flex items-baseline justify-between">
-                  <span className="text-3xl font-bold text-[#141414]">
+                <div className="min-w-0">
+                  <div className="text-[10.5px] font-mono font-semibold uppercase tracking-wider text-slate-500">
+                    Pending Reviews
+                  </div>
+                  <div className="mt-2 text-3xl font-bold text-[#0f172a] tabular-nums leading-none">
                     {pendingPosts.length}
-                  </span>
-                  <span className="text-[11px] font-bold text-[#bb1919]">
-                    Review Queue →
-                  </span>
+                  </div>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0 border border-purple-100">
+                  <FileText className="w-5 h-5" />
                 </div>
               </div>
 
               <div
                 onClick={() => handleSelectTab('publishedPosts')}
-                className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm hover:border-gray-300 transition-colors cursor-pointer"
+                className="bg-white border border-slate-200/90 border-l-4 border-l-emerald-500 rounded-xl px-5 py-4 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all cursor-pointer flex items-center justify-between gap-4"
               >
-                <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                  Live Published Articles
-                </div>
-                <div className="mt-2 flex items-baseline justify-between">
-                  <span className="text-3xl font-bold text-[#141414]">
+                <div className="min-w-0">
+                  <div className="text-[10.5px] font-mono font-semibold uppercase tracking-wider text-slate-500">
+                    Live Published Articles
+                  </div>
+                  <div className="mt-2 text-3xl font-bold text-[#0f172a] tabular-nums leading-none">
                     {pubTotalLive}
-                  </span>
-                  <span className="text-[11px] font-bold text-[#00508f]">
-                    Manage Posts →
-                  </span>
+                  </div>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 border border-emerald-100">
+                  <CheckCircle2 className="w-5 h-5" />
                 </div>
               </div>
 
               <div
                 onClick={() => handleSelectTab('users')}
-                className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm hover:border-gray-300 transition-colors cursor-pointer"
+                className="bg-white border border-slate-200/90 border-l-4 border-l-orange-500 rounded-xl px-5 py-4 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all cursor-pointer flex items-center justify-between gap-4"
               >
-                <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                  Registered Users
-                </div>
-                <div className="mt-2 flex items-baseline justify-between">
-                  <span className="text-3xl font-bold text-[#141414]">
+                <div className="min-w-0">
+                  <div className="text-[10.5px] font-mono font-semibold uppercase tracking-wider text-slate-500">
+                    Registered Users
+                  </div>
+                  <div className="mt-2 text-3xl font-bold text-[#0f172a] tabular-nums leading-none">
                     {totalUsersCount}
-                  </span>
-                  <span className="text-[11px] font-bold text-neutral-700">
-                    User Directory →
-                  </span>
+                  </div>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center flex-shrink-0 border border-orange-100">
+                  <Users className="w-5 h-5" />
                 </div>
               </div>
             </div>
           )}
 
-          {/* OVERVIEW TAB: Pending Review Queue */}
+          {/* OVERVIEW TAB: Recent Projects (Pending Review) */}
           {activeTab === 'overview' && (
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-              <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-bold text-[#141414]">
-                    Pending Editorial Review Queue
-                  </h2>
-                  <p className="text-xs text-neutral-500 mt-0.5">
-                    Open any submission to inspect formatting, assign BBC categories &amp; homepage placement, and click Approve &amp; Publish.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={fetchPendingPosts}
-                  disabled={loadingPending}
-                  className="px-3.5 py-2 border border-gray-300 rounded text-xs font-bold text-neutral-700 hover:bg-gray-50 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                >
-                  {loadingPending ? <Spinner className="w-3.5 h-3.5" /> : null}
-                  <span>Refresh Queue</span>
-                </button>
+            <div className="bg-white border border-slate-200/90 rounded-xl shadow-xs p-6">
+              <div className="border-b border-slate-100 pb-4 mb-5 flex items-center justify-between gap-3">
+                <h2 className="text-[15px] font-bold text-[#0f172a]">
+                  Recent Projects (Pending Review)
+                </h2>
+                <span className="bg-[#f1f5f9] text-slate-600 text-[11px] font-mono font-semibold px-3 py-1 rounded-md border border-slate-200/70">
+                  Pending Count: {pendingPosts.length}
+                </span>
               </div>
 
               {pendingError && (
-                <div className="m-5 p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded">
+                <div className="mb-5 p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
                   {pendingError}
                 </div>
               )}
 
               {loadingPending ? (
-                <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-neutral-500">
+                <div className="border border-dashed border-slate-200 rounded-xl py-12 flex flex-col items-center justify-center gap-2 text-xs text-slate-500 font-mono">
                   <Spinner className="w-5 h-5 text-black" />
                   <span>Loading pending submissions...</span>
                 </div>
               ) : pendingPosts.length === 0 ? (
-                <div className="py-14 px-6 text-center">
-                  <h3 className="text-base font-bold text-neutral-800 mb-1">
-                    No submissions awaiting review
+                <div className="border border-dashed border-slate-200 rounded-xl py-12 px-6 flex flex-col items-center justify-center text-center bg-white">
+                  <div className="w-11 h-11 rounded-xl bg-[#ecfdf5] text-[#10b981] flex items-center justify-center mb-3.5">
+                    <CheckCircle2 className="w-5 h-5 stroke-[2]" />
+                  </div>
+                  <h3 className="font-serif font-bold text-[16px] text-[#0f172a] mb-1">
+                    All Clear!
                   </h3>
-                  <p className="text-xs text-neutral-500 max-w-md mx-auto">
-                    All writer submissions have been processed. New articles submitted from Writer Studio will appear here automatically.
+                  <p className="text-[11.5px] font-mono text-slate-500 max-w-md leading-relaxed">
+                    No articles are currently pending in the review queue. New
+                    <br className="hidden sm:inline" /> drafts will appear here.
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-gray-100">
-                  {pendingPosts.map((post) => {
-                    const thumbSrc = resolveMediaUrl(
-                      post.imageUrl || post.image_url,
-                      '/hero-lead.jpg'
-                    );
-                    const mainCat =
-                      post.mainCategory || post.main_category || post.category || 'Uncategorized';
-                    const subCats = Array.isArray(post.sub_categories)
-                      ? post.sub_categories
-                      : [];
-                    const authorLabel =
-                      post.authorName || post.author_name || 'Staff Writer';
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[780px] text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">
+                        <th className="py-3 pr-4 w-[44%]">Article Details</th>
+                        <th className="py-3 px-3">Category</th>
+                        <th className="py-3 px-3">Author</th>
+                        <th className="py-3 px-3">Submitted Date</th>
+                        <th className="py-3 px-3">Status</th>
+                        <th className="py-3 pl-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {pendingPosts.map((post) => {
+                        const thumbSrc = resolveMediaUrl(
+                          post.imageUrl || post.image_url,
+                          '/hero-lead.jpg'
+                        );
+                        const mainCat =
+                          post.mainCategory ||
+                          post.main_category ||
+                          post.category ||
+                          'Uncategorized';
+                        const authorLabel =
+                          post.authorName || post.author_name || 'Staff Writer';
+                        const excerpt = getPostExcerpt(post);
+                        const readMins = post.readDuration || post.read_duration || 5;
 
-                    return (
-                      <div
-                        key={post.id}
-                        className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-gray-50/70 transition-colors"
-                      >
-                        <div className="flex items-start gap-4 min-w-0 flex-1">
-                          <div className="w-24 h-16 sm:w-28 sm:h-[72px] rounded overflow-hidden bg-gray-100 border border-gray-200 flex-shrink-0">
-                            <img
-                              src={thumbSrc}
-                              alt={post.title}
-                              onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).src = '/hero-lead.jpg';
-                              }}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
+                        return (
+                          <tr
+                            key={post.id}
+                            className="hover:bg-slate-50/70 transition-colors align-middle"
+                          >
+                            <td className="py-4 pr-4">
+                              <div className="flex items-start gap-3.5 min-w-0">
+                                <div className="w-14 h-14 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 flex-shrink-0">
+                                  <img
+                                    src={thumbSrc}
+                                    alt={post.title}
+                                    onError={(e) => {
+                                      (e.currentTarget as HTMLImageElement).src = '/hero-lead.jpg';
+                                    }}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <Link
+                                    href={`/admin/review-post/${encodeURIComponent(post.id)}`}
+                                    className="font-bold text-[13.5px] text-[#0f172a] hover:underline leading-snug line-clamp-1 block"
+                                  >
+                                    {post.title}
+                                  </Link>
+                                  {excerpt && (
+                                    <p className="text-[11.5px] text-slate-500 leading-snug line-clamp-2 mt-0.5">
+                                      {excerpt}
+                                    </p>
+                                  )}
+                                  <div className="text-[10.5px] font-mono text-slate-400 mt-1">
+                                    {readMins} min read
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
 
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2 mb-1">
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                                Pending Review
-                              </span>
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-700">
+                            <td className="py-4 px-3 whitespace-nowrap">
+                              <span className="inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-2.5 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200/70">
                                 {mainCat}
                               </span>
-                              {subCats.slice(0, 2).map((sub) => (
-                                <span
-                                  key={sub}
-                                  className="text-[10px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600"
-                                >
-                                  {sub}
-                                </span>
-                              ))}
-                            </div>
+                            </td>
 
-                            <h3 className="font-serif font-bold text-base sm:text-lg text-[#141414] leading-snug line-clamp-1">
-                              {post.title}
-                            </h3>
+                            <td className="py-4 px-3 whitespace-nowrap">
+                              <Link
+                                href={`/author/${encodeURIComponent(
+                                  authorLabel.toLowerCase() === 'bbc news staff'
+                                    ? 'bbc-news-staff'
+                                    : authorLabel.trim().replace(/\s+/g, '-')
+                                )}`}
+                                className="text-xs font-medium text-slate-700 hover:underline"
+                              >
+                                {authorLabel}
+                              </Link>
+                            </td>
 
-                            <div className="flex flex-wrap items-center gap-x-2 text-xs text-neutral-500 mt-1">
-                              <span>
-                                By{' '}
-                                <Link
-                                  href={`/author/${encodeURIComponent(
-                                    String(post.author_id || authorLabel)
-                                  )}`}
-                                  className="font-semibold text-neutral-800 hover:underline"
-                                >
-                                  {authorLabel}
-                                </Link>
+                            <td className="py-4 px-3 whitespace-nowrap text-[11px] font-mono text-slate-500">
+                              {formatSubmittedTimestamp(post.updated_at || post.created_at)}
+                            </td>
+
+                            <td className="py-4 px-3 whitespace-nowrap">
+                              <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-amber-50 text-amber-700 border border-amber-200/80">
+                                PENDING
                               </span>
-                              <span>· Submitted {formatDate(post.updated_at || post.created_at)}</span>
-                              {post.readDuration || post.read_duration ? (
-                                <span>· {post.readDuration || post.read_duration} min read</span>
-                              ) : null}
-                            </div>
-                          </div>
-                        </div>
+                            </td>
 
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          <Link
-                            href={`/admin/review-post/${encodeURIComponent(post.id)}`}
-                            className="px-5 py-2.5 bg-[#bb1919] hover:bg-[#9d1414] text-white text-xs font-bold uppercase tracking-wider rounded shadow-sm transition-colors"
-                          >
-                            OPEN
-                          </Link>
-                        </div>
-                      </div>
-                    );
-                  })}
+                            <td className="py-4 pl-3 whitespace-nowrap text-right">
+                              <Link
+                                href={`/admin/review-post/${encodeURIComponent(post.id)}`}
+                                className="inline-flex items-center justify-center px-4 py-1.5 bg-[#e8561a] hover:bg-[#cf4812] text-white text-[11px] font-bold uppercase tracking-wider rounded-md shadow-xs transition-colors"
+                              >
+                                OPEN
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
@@ -781,9 +820,29 @@ function AdminDashboardContent() {
 
           {/* PUBLISHED POSTS TAB */}
           {activeTab === 'publishedPosts' && (
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-5 space-y-5">
+            <div className="bg-white border border-slate-200/90 rounded-xl shadow-xs p-6 space-y-5">
+              <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-[15px] font-bold text-[#0f172a]">
+                  Published Posts
+                </h2>
+                <div className="flex items-center gap-2.5">
+                  <span className="bg-[#f1f5f9] text-slate-600 text-[11px] font-mono font-semibold px-3 py-1.5 rounded-md border border-slate-200/70">
+                    Live items: {pubTotal} / {pubTotalLive || pubTotal}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleBackupArticlesZip}
+                    disabled={isBackingUp}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0f172a] hover:bg-black text-white text-xs font-bold rounded-md shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{isBackingUp ? 'Exporting...' : 'Backup Articles (ZIP)'}</span>
+                  </button>
+                </div>
+              </div>
+
               {/* Filter Bar */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3.5 bg-[#f8fafc] border border-slate-200/80 rounded-xl">
                 <input
                   type="text"
                   value={pubSearch}
@@ -792,38 +851,21 @@ function AdminDashboardContent() {
                     setPubPage(1);
                   }}
                   placeholder="Search headline or author..."
-                  className="border border-gray-300 rounded px-3 py-2 text-xs text-neutral-900 focus:outline-none focus:border-black"
+                  className="border border-slate-300 rounded-md px-3 py-2 text-xs text-slate-900 bg-white focus:outline-none focus:border-black"
                 />
 
                 <select
                   value={pubCategory}
                   onChange={(e) => {
                     setPubCategory(e.target.value);
-                    setPubSubCategory('');
                     setPubPage(1);
                   }}
-                  className="border border-gray-300 rounded px-3 py-2 text-xs text-neutral-900 bg-white focus:outline-none focus:border-black"
+                  className="border border-slate-300 rounded-md px-3 py-2 text-xs text-slate-900 bg-white focus:outline-none focus:border-black"
                 >
                   <option value="">All Main Categories</option>
-                  {BBC_MAIN_CATEGORIES.map((cat) => (
+                  {BBC_ALL_CATEGORY_OPTIONS.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={pubSubCategory}
-                  onChange={(e) => {
-                    setPubSubCategory(e.target.value);
-                    setPubPage(1);
-                  }}
-                  className="border border-gray-300 rounded px-3 py-2 text-xs text-neutral-900 bg-white focus:outline-none focus:border-black"
-                >
-                  <option value="">All Sub-Categories</option>
-                  {availableSubCategories.map((sub) => (
-                    <option key={sub} value={sub}>
-                      {sub}
                     </option>
                   ))}
                 </select>
@@ -834,7 +876,7 @@ function AdminDashboardContent() {
                     setPubPlacement(e.target.value);
                     setPubPage(1);
                   }}
-                  className="border border-gray-300 rounded px-3 py-2 text-xs text-neutral-900 bg-white focus:outline-none focus:border-black"
+                  className="border border-slate-300 rounded-md px-3 py-2 text-xs text-slate-900 bg-white focus:outline-none focus:border-black"
                 >
                   <option value="">All Homepage Placements</option>
                   {BBC_PLACEMENTS.map((p) => (
@@ -851,10 +893,10 @@ function AdminDashboardContent() {
                       setPubSortByViews((v) => !v);
                       setPubPage(1);
                     }}
-                    className={`flex-1 px-3 py-2 rounded text-xs font-bold border transition-colors cursor-pointer ${
+                    className={`flex-1 px-3 py-2 rounded-md text-xs font-bold border transition-colors cursor-pointer ${
                       pubSortByViews
                         ? 'bg-black text-white border-black'
-                        : 'bg-white text-neutral-700 border-gray-300 hover:bg-gray-50'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                     }`}
                   >
                     {pubSortByViews ? '↓ By Views' : 'Sort: Views'}
@@ -864,12 +906,11 @@ function AdminDashboardContent() {
                     onClick={() => {
                       setPubSearch('');
                       setPubCategory('');
-                      setPubSubCategory('');
                       setPubPlacement('');
                       setPubSortByViews(false);
                       setPubPage(1);
                     }}
-                    className="px-3 py-2 rounded text-xs font-bold border border-gray-300 text-neutral-600 hover:bg-gray-50 cursor-pointer"
+                    className="px-3 py-2 rounded-md text-xs font-bold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer"
                   >
                     Clear
                   </button>
@@ -877,111 +918,151 @@ function AdminDashboardContent() {
               </div>
 
               {publishedError && (
-                <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded">
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
                   {publishedError}
                 </div>
               )}
 
               {loadingPublished ? (
-                <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-neutral-500">
+                <div className="border border-dashed border-slate-200 rounded-xl py-12 flex flex-col items-center justify-center gap-2 text-xs font-mono text-slate-500">
                   <Spinner className="w-5 h-5 text-black" />
                   <span>Loading published BBC articles...</span>
                 </div>
               ) : publishedPosts.length === 0 ? (
-                <div className="py-10 text-center text-xs text-neutral-500">
+                <div className="border border-dashed border-slate-200 rounded-xl py-12 px-6 text-center text-xs font-mono text-slate-500">
                   No published articles match your filter criteria.
                 </div>
               ) : (
-                <div className="divide-y divide-gray-100">
-                  {publishedPosts.map((post) => {
-                    const thumbSrc = resolveMediaUrl(
-                      post.imageUrl || post.image_url,
-                      '/hero-lead.jpg'
-                    );
-                    const mainCat =
-                      post.mainCategory || post.main_category || post.category || 'World News';
-                    const placementKey = post.placement || post.section_key || 'archive';
-                    const articleHref = `/news/articles/${encodeURIComponent(
-                      post.slug || post.id
-                    )}`;
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[820px] text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">
+                        <th className="py-3 pr-4 w-[42%]">Article Details</th>
+                        <th className="py-3 px-3">Category</th>
+                        <th className="py-3 px-3">Author</th>
+                        <th className="py-3 px-3">Metrics Desk</th>
+                        <th className="py-3 pl-3 text-right">Delete Gate</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {publishedPosts.map((post) => {
+                        const thumbSrc = resolveMediaUrl(
+                          post.imageUrl || post.image_url,
+                          '/hero-lead.jpg'
+                        );
+                        const mainCat =
+                          post.mainCategory ||
+                          post.main_category ||
+                          post.category ||
+                          'World News';
+                        const articleHref = `/news/articles/${encodeURIComponent(
+                          post.slug || post.id
+                        )}`;
+                        const authorLabel =
+                          post.authorName || post.author_name || 'BBC News Staff';
+                        const authorSlug =
+                          authorLabel.toLowerCase() === 'bbc news staff'
+                            ? 'bbc-news-staff'
+                            : authorLabel.trim().replace(/\s+/g, '-');
+                        const authorHref = `/author/${encodeURIComponent(authorSlug)}`;
+                        const excerpt = getPostExcerpt(post);
+                        const readMins = post.readDuration || post.read_duration || 5;
 
-                    return (
-                      <div
-                        key={post.id}
-                        className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
-                      >
-                        <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                          <div className="w-20 h-14 rounded overflow-hidden bg-gray-100 border border-gray-200 flex-shrink-0">
-                            <img
-                              src={thumbSrc}
-                              alt={post.title}
-                              onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).src = '/hero-lead.jpg';
-                              }}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
+                        return (
+                          <tr
+                            key={post.id}
+                            className="hover:bg-slate-50/70 transition-colors align-middle"
+                          >
+                            <td className="py-4 pr-4">
+                              <div className="flex items-start gap-3.5 min-w-0">
+                                <div className="w-14 h-14 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 flex-shrink-0">
+                                  <img
+                                    src={thumbSrc}
+                                    alt={post.title}
+                                    onError={(e) => {
+                                      (e.currentTarget as HTMLImageElement).src = '/hero-lead.jpg';
+                                    }}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <Link
+                                    href={articleHref}
+                                    className="font-bold text-[13.5px] text-[#0f172a] hover:underline leading-snug line-clamp-1 block"
+                                  >
+                                    {post.title}
+                                  </Link>
+                                  {excerpt && (
+                                    <p className="text-[11.5px] text-slate-500 leading-snug line-clamp-2 mt-0.5">
+                                      {excerpt}
+                                    </p>
+                                  )}
+                                  <div className="text-[10.5px] font-mono text-slate-400 mt-1">
+                                    {readMins} min read
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
 
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-800">
+                            <td className="py-4 px-3 whitespace-nowrap">
+                              <span className="inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-2.5 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200/70 whitespace-nowrap">
                                 {mainCat}
                               </span>
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-[#00508f] border border-blue-200">
-                                {getPlacementShortLabel(placementKey)}
-                              </span>
-                            </div>
+                            </td>
 
-                            <Link href={articleHref}>
-                              <h3 className="font-serif font-bold text-base text-[#141414] hover:underline line-clamp-1">
-                                {post.title}
-                              </h3>
-                            </Link>
+                            <td className="py-4 px-3 whitespace-nowrap">
+                              <Link
+                                href={authorHref}
+                                className="text-xs font-medium text-slate-700 hover:underline"
+                              >
+                                {authorLabel}
+                              </Link>
+                            </td>
 
-                            <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-500 mt-1">
-                              <span>
-                                By{' '}
-                                <strong className="text-neutral-700">
-                                  {post.authorName || post.author_name || 'BBC News Staff'}
-                                </strong>
-                              </span>
-                              <span>· {(post.views || 0).toLocaleString()} views</span>
-                              <span>· Published {formatDate(post.published_at || post.created_at)}</span>
-                            </div>
-                          </div>
-                        </div>
+                            <td className="py-4 px-3 whitespace-nowrap">
+                              <div className="text-[11px] font-mono text-slate-500 space-y-1">
+                                <div className="font-semibold text-slate-800">
+                                  {(post.views || 0).toLocaleString()} views
+                                </div>
+                                <div>{formatDate(post.published_at || post.created_at)}</div>
+                              </div>
+                            </td>
 
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          <Link
-                            href={articleHref}
-                            className="px-3 py-1.5 border border-gray-300 rounded text-[11px] font-bold text-neutral-700 hover:bg-gray-50"
-                          >
-                            View
-                          </Link>
-                          <Link
-                            href={`/admin/review-post/${encodeURIComponent(post.id)}`}
-                            className="px-3 py-1.5 bg-[#00508f] text-white rounded text-[11px] font-bold hover:bg-blue-900"
-                          >
-                            Edit
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingPost(post)}
-                            className="px-3 py-1.5 bg-red-50 text-[#bb1919] border border-red-200 rounded text-[11px] font-bold hover:bg-red-100 cursor-pointer"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                            <td className="py-4 pl-3 whitespace-nowrap text-right">
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                <Link
+                                  href={articleHref}
+                                  className="px-2.5 py-1.5 border border-slate-300 rounded-md text-[11px] font-bold text-slate-700 bg-white hover:bg-slate-50"
+                                >
+                                  View
+                                </Link>
+                                <Link
+                                  href={`/admin/review-post/${encodeURIComponent(post.id)}`}
+                                  className="px-2.5 py-1.5 bg-[#0f172a] text-white rounded-md text-[11px] font-bold hover:bg-slate-800"
+                                >
+                                  Edit
+                                </Link>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeletingPost(post)}
+                                  className="px-2.5 py-1.5 bg-red-50 text-[#bb1919] border border-red-200 rounded-md text-[11px] font-bold hover:bg-red-100 cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               )}
 
               {/* Pagination */}
               {pubTotalPages > 1 && (
-                <div className="pt-4 border-t border-gray-200 flex items-center justify-between text-xs">
-                  <span className="text-neutral-500">
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-mono">
+                  <span className="text-slate-500">
                     Showing page {pubPage} of {pubTotalPages} ({pubTotal} results)
                   </span>
                   <div className="flex items-center gap-2">
@@ -989,7 +1070,7 @@ function AdminDashboardContent() {
                       type="button"
                       disabled={pubPage <= 1}
                       onClick={() => setPubPage((p) => Math.max(1, p - 1))}
-                      className="px-3 py-1.5 border border-gray-300 rounded font-bold disabled:opacity-40 cursor-pointer"
+                      className="px-3 py-1.5 border border-slate-300 rounded-md font-bold bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
                     >
                       Previous
                     </button>
@@ -997,7 +1078,7 @@ function AdminDashboardContent() {
                       type="button"
                       disabled={pubPage >= pubTotalPages}
                       onClick={() => setPubPage((p) => Math.min(pubTotalPages, p + 1))}
-                      className="px-3 py-1.5 border border-gray-300 rounded font-bold disabled:opacity-40 cursor-pointer"
+                      className="px-3 py-1.5 border border-slate-300 rounded-md font-bold bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
                     >
                       Next
                     </button>
@@ -1015,10 +1096,22 @@ function AdminDashboardContent() {
             />
           )}
 
-          {/* 9 MODULES COMING SOON PLACEHOLDERS */}
+          {/* LEADERSHIP TAB */}
+          {activeTab === 'leadership' && <LeadershipTab />}
+
+          {/* ADVERTISE LEADS & CONTACT SUBMISSIONS */}
+          {(activeTab === 'advertiseLeads' ||
+            activeTab === 'contactSubmissions') && (
+            <InquiriesTab mode={activeTab} />
+          )}
+
+          {/* REMAINING MODULES COMING SOON PLACEHOLDERS */}
           {activeTab !== 'overview' &&
             activeTab !== 'publishedPosts' &&
-            activeTab !== 'users' && (
+            activeTab !== 'users' &&
+            activeTab !== 'leadership' &&
+            activeTab !== 'advertiseLeads' &&
+            activeTab !== 'contactSubmissions' && (
               <div className="bg-white border border-gray-200 rounded-lg p-12 text-center shadow-sm max-w-2xl mx-auto">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold uppercase tracking-wider mb-4">
                   BBC Module Placeholder

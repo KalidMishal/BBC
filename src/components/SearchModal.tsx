@@ -175,7 +175,7 @@ export default function SearchModal({ isOpen, onClose, onSelectArticle }: Search
                         {article.category}
                       </span>
                     )}
-                    <h4 className="font-bold text-neutral-900 group-hover:text-red-600 text-sm leading-snug">
+                    <h4 className="font-bold text-neutral-900 group-hover:text-red-600 text-sm leading-snug line-clamp-2">
                       {article.title}
                     </h4>
                     {article.summary && (

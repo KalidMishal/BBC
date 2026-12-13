@@ -16,7 +16,7 @@ export default function WatchHero({
   feature = watchHeroCinema
 }: WatchHeroProps) {
   return (
-    <section className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 pt-5 pb-8">
+    <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-5 pb-8">
       {/* Header matching media_1794021619253_52337f93.jpg */}
       <div className="mb-4">
         <h2 className="font-sans font-bold text-[30px] text-neutral-900 tracking-tight leading-tight">
@@ -45,11 +45,11 @@ export default function WatchHero({
 
         {/* Right: Black content box (1/3 width) */}
         <div className="md:col-span-4 bg-black text-white p-6 sm:p-7 md:p-5 lg:p-6 xl:px-7 xl:py-8 2xl:px-7 flex flex-col justify-center items-start">
-          <h3 className="font-serif font-bold text-[24px] sm:text-[28px] md:text-[21px] lg:text-[25px] xl:text-[30px] 2xl:text-[34px] text-white leading-[1.16] tracking-[-0.01em] group-hover:underline">
+          <h3 className="font-serif font-bold text-[24px] sm:text-[28px] md:text-[21px] lg:text-[25px] xl:text-[30px] 2xl:text-[34px] text-white leading-[1.16] tracking-[-0.01em] group-hover:underline line-clamp-3">
             {feature.title}
           </h3>
           {feature.summary && (
-            <p className="font-sans font-medium text-[15px] sm:text-[16px] md:text-[13px] lg:text-[14.5px] xl:text-[16px] 2xl:text-[17.5px] text-neutral-200 leading-[1.48] mt-3 sm:mt-4 md:mt-2.5 lg:mt-3.5 xl:mt-4">
+            <p className="font-sans font-medium text-[15px] sm:text-[16px] md:text-[13px] lg:text-[14.5px] xl:text-[16px] 2xl:text-[17.5px] text-neutral-200 leading-[1.48] mt-3 sm:mt-4 md:mt-2.5 lg:mt-3.5 xl:mt-4 line-clamp-3 sm:line-clamp-4">
               {feature.summary}
             </p>
           )}

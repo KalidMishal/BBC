@@ -23,8 +23,20 @@ export default function InFocusAndMarketUpdateSection({
   sideList = inFocusSideList,
   metrics = marketUpdateMetrics
 }: InFocusAndMarketUpdateSectionProps) {
+  const activeLead = leadStory || inFocusLeadStory;
+  const candidateSideList = [...(sideList || [])];
+  if (candidateSideList.length < 3) {
+    for (const fallback of inFocusSideList) {
+      if (!candidateSideList.some((a) => a.id === fallback.id || a.title === fallback.title)) {
+        candidateSideList.push(fallback);
+        if (candidateSideList.length >= 3) break;
+      }
+    }
+  }
+  const displayedSideList = candidateSideList.slice(0, 3);
+
   return (
-    <section className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 pt-2 pb-12">
+    <section className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-2 pb-12">
       {/* Ash divider line above In Focus This Week */}
       <div className="border-t border-neutral-200 mb-7 sm:mb-8 xl:mb-10" />
 
@@ -42,14 +54,14 @@ export default function InFocusAndMarketUpdateSection({
       <div className="grid grid-cols-1 lg:grid-cols-[61%_1fr] gap-7 lg:gap-6 xl:gap-7 2xl:gap-8 items-start lg:items-stretch">
         {/* Left Column: Futuristic Skyline City Lead (~61% width) */}
         <article
-          onClick={() => onArticleClick?.(leadStory)}
+          onClick={() => onArticleClick?.(activeLead)}
           className="group cursor-pointer flex flex-col sm:flex-row gap-5 sm:gap-6 xl:gap-7 2xl:gap-8 items-start"
         >
-          {leadStory.imageUrl && (
+          {activeLead.imageUrl && (
             <div className="w-full sm:w-[270px] md:w-[300px] lg:w-[49%] aspect-[490/473] relative overflow-hidden bg-neutral-100 shrink-0">
               <Image
-                src={leadStory.imageUrl}
-                alt={leadStory.imageAlt || leadStory.title}
+                src={activeLead.imageUrl}
+                alt={activeLead.imageAlt || activeLead.title}
                 fill
                 className="object-cover group-hover:scale-105 transition-transform duration-300"
               />
@@ -58,25 +70,25 @@ export default function InFocusAndMarketUpdateSection({
 
           <div className="flex-1 min-w-0 flex flex-col justify-start pt-1 sm:pt-3 lg:pt-4 xl:pt-5 2xl:pt-6">
             <div className="font-sans font-bold text-[12.5px] sm:text-[13.5px] lg:text-[clamp(12.5px,0.98vw,15.5px)] text-[#595959] uppercase tracking-wider mb-2.5 xl:mb-3">
-              {leadStory.category}
+              {activeLead.category}
             </div>
-            <h3 className="font-sans font-extrabold text-[25px] sm:text-[28px] lg:text-[clamp(26px,2.2vw,36px)] leading-[1.15] tracking-[-0.02em] text-neutral-950 group-hover:underline max-w-[430px]">
-              {leadStory.title}
+            <h3 className="font-sans font-extrabold text-[25px] sm:text-[28px] lg:text-[clamp(26px,2.2vw,36px)] leading-[1.15] tracking-[-0.02em] text-neutral-950 group-hover:underline max-w-[430px] line-clamp-3">
+              {activeLead.title}
             </h3>
-            {leadStory.summary && (
-              <p className="font-sans font-medium text-[15.5px] sm:text-[16.5px] lg:text-[clamp(15.5px,1.25vw,19.5px)] text-[#5c5c5c] leading-[1.45] mt-3.5 xl:mt-4 max-w-[340px] lg:max-w-[clamp(285px,22vw,345px)]">
-                {leadStory.summary}
-              </p>
-            )}
-            <div className="font-sans font-bold text-[12px] sm:text-[13px] lg:text-[clamp(12px,0.92vw,14.5px)] text-[#737373] uppercase tracking-wide mt-4 xl:mt-5">
-              {leadStory.time}
-            </div>
+            {activeLead.summary && (
+              <p className="font-sans font-medium text-[15.5px] sm:text-[16.5px] lg:text-[clamp(15.5px,1.25vw,19.5px)] text-[#5c5c5c] leading-[1.45] mt-3.5 xl:mt-4 max-w-[340px] lg:max-w-[clamp(285px,22vw,345px)] line-clamp-3 sm:line-clamp-4">
+              {activeLead.summary}
+            </p>
+          )}
+          <div className="font-sans font-bold text-[12px] sm:text-[13px] lg:text-[clamp(12px,0.92vw,14.5px)] text-[#737373] uppercase tracking-wide mt-4 xl:mt-5">
+            {activeLead.time}
           </div>
-        </article>
+        </div>
+      </article>
 
-        {/* Right Column: 3 Stacked Items with Vertical Separator */}
-        <div className="lg:border-l lg:border-neutral-200 lg:pl-5 xl:pl-6 2xl:pl-7 flex flex-col justify-between space-y-6 lg:space-y-0 lg:gap-5 xl:gap-6">
-          {sideList.map((item) => (
+      {/* Right Column: 3 Stacked Items with Vertical Separator */}
+      <div className="lg:border-l lg:border-neutral-200 lg:pl-5 xl:pl-6 2xl:pl-7 flex flex-col justify-between space-y-6 lg:space-y-0 lg:gap-5 xl:gap-6">
+        {displayedSideList.map((item) => (
             <article
               key={item.id}
               onClick={() => onArticleClick?.(item)}
@@ -97,7 +109,7 @@ export default function InFocusAndMarketUpdateSection({
                 <div className="font-sans font-bold text-[12px] sm:text-[13px] lg:text-[clamp(12px,0.92vw,14.5px)] text-[#595959] uppercase tracking-wider mb-1">
                   {item.category}
                 </div>
-                <h4 className="font-sans font-extrabold text-[16.5px] sm:text-[18px] lg:text-[clamp(16px,1.25vw,21.5px)] leading-[1.22] tracking-[-0.015em] text-neutral-950 group-hover:underline">
+                <h4 className="font-sans font-extrabold text-[16.5px] sm:text-[18px] lg:text-[clamp(16px,1.25vw,21.5px)] leading-[1.22] tracking-[-0.015em] text-neutral-950 group-hover:underline line-clamp-2 sm:line-clamp-3">
                   {item.title.split(' ').map((word, wIdx, arr) => (
                     <React.Fragment key={wIdx}>
                       {word.includes('-') ? (

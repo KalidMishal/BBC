@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { X, Lock, Mail, Check, User, Eye, EyeOff } from 'lucide-react';
 import { loginApi, registerApi } from '../lib/api';
 import { getRoleDashboardPath, saveAuthSession } from '../lib/auth';
+import BrandLogo from './BrandLogo';
 
 interface SignInModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export default function SignInModal({
   initialMode = 'login',
 }: SignInModalProps) {
   const router = useRouter();
+  const pathname = usePathname() || '/';
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -80,22 +82,30 @@ export default function SignInModal({
     }
   };
 
+  const handleLogoClick = (e: React.MouseEvent) => {
+    onClose();
+    if (pathname === '/' || pathname === '') {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white w-full max-w-md rounded-sm shadow-2xl overflow-hidden border border-neutral-200">
-        {/* Header with BBC Logo */}
+        {/* Header with Brand Logo */}
         <div className="bg-neutral-900 p-6 text-white flex items-center justify-between">
-          <div className="flex items-center space-x-1">
-            <div className="w-7 h-7 bg-white text-black font-bold flex items-center justify-center text-sm">
-              B
-            </div>
-            <div className="w-7 h-7 bg-white text-black font-bold flex items-center justify-center text-sm">
-              B
-            </div>
-            <div className="w-7 h-7 bg-white text-black font-bold flex items-center justify-center text-sm">
-              C
-            </div>
-          </div>
+          <Link
+            href="/"
+            scroll={true}
+            onClick={handleLogoClick}
+            className="flex items-center cursor-pointer"
+            aria-label="Washington States News Home"
+          >
+            <BrandLogo onDark mainClassName="h-6 sm:h-7" />
+          </Link>
           <button
             type="button"
             onClick={onClose}

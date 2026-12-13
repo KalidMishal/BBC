@@ -67,7 +67,7 @@ export default function ListenNowSection({
 
   const isFeaturedSaved = savedIds.includes(featuredPodcast.id);
   return (
-    <section className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 pt-4 pb-12 sm:pb-14 2xl:pb-16">
+    <section className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-4 pb-12 sm:pb-14 2xl:pb-16">
       {/* 
         Header Row matching media_1794331118729_0d3af247.jpg:
         "Listen Now" (+3 sizes & extra-bold) on left, "Explore Audio →" (+1 size) on right
@@ -102,11 +102,11 @@ export default function ListenNowSection({
             <div className="font-sans font-bold text-[13px] sm:text-[14px] xl:text-[15.5px] 2xl:text-[17px] text-[#d4d4d4] uppercase tracking-[0.14em] mb-3.5 sm:mb-4 2xl:mb-5">
               {featuredPodcast.category}
             </div>
-            <h3 className="font-sans font-extrabold text-[38px] sm:text-[44px] lg:text-[42px] xl:text-[51px] 2xl:text-[59px] leading-[1.08] tracking-[-0.02em] text-white group-hover:underline">
+            <h3 className="font-sans font-extrabold text-[38px] sm:text-[44px] lg:text-[42px] xl:text-[51px] 2xl:text-[59px] leading-[1.08] tracking-[-0.02em] text-white group-hover:underline line-clamp-3">
               {featuredPodcast.title}
             </h3>
             {featuredPodcast.summary && (
-              <p className="font-sans font-normal text-[16.5px] sm:text-[18.5px] xl:text-[20.5px] 2xl:text-[22.5px] text-[#e2e2e2] leading-[1.42] mt-4 sm:mt-5 2xl:mt-6 max-w-[285px] sm:max-w-[345px] xl:max-w-[360px] 2xl:max-w-[395px]">
+              <p className="font-sans font-normal text-[16.5px] sm:text-[18.5px] xl:text-[20.5px] 2xl:text-[22.5px] text-[#e2e2e2] leading-[1.42] mt-4 sm:mt-5 2xl:mt-6 max-w-[285px] sm:max-w-[345px] xl:max-w-[360px] 2xl:max-w-[395px] line-clamp-3">
                 {featuredPodcast.summary}
               </p>
             )}
@@ -180,7 +180,7 @@ export default function ListenNowSection({
                 <div className="font-sans font-bold text-[12.5px] sm:text-[13.5px] xl:text-[14px] 2xl:text-[15.5px] text-[#666666] uppercase tracking-wider mb-1 2xl:mb-1.5">
                   {ep.category}
                 </div>
-                <h4 className="font-sans font-extrabold text-[17.5px] sm:text-[19.5px] lg:text-[18.5px] xl:text-[21.5px] 2xl:text-[24.5px] leading-[1.24] tracking-[-0.015em] text-neutral-950 group-hover:underline">
+                <h4 className="font-sans font-extrabold text-[17.5px] sm:text-[19.5px] lg:text-[18.5px] xl:text-[21.5px] 2xl:text-[24.5px] leading-[1.24] tracking-[-0.015em] text-neutral-950 group-hover:underline line-clamp-2">
                   {ep.title}
                 </h4>
                 <div className="font-sans font-medium text-[14.5px] sm:text-[16px] xl:text-[17px] 2xl:text-[18.5px] text-[#666666] mt-1 2xl:mt-1.5 flex items-center gap-3">

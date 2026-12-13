@@ -66,7 +66,7 @@ export function SkeletonPage() {
 
 export function SkeletonArticleDetail() {
   return (
-    <div className="w-full max-w-[800px] mx-auto px-4 py-8 mt-12">
+    <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 py-8 mt-12">
       <div className="h-4 w-24 animate-shimmer bg-gradient-to-r from-neutral-200 via-neutral-100 to-neutral-200 bg-[length:200%_100%] rounded-sm mb-6" />
       <div className="h-10 w-full animate-shimmer bg-gradient-to-r from-neutral-200 via-neutral-100 to-neutral-200 bg-[length:200%_100%] rounded-sm mb-4" />
       <div className="h-10 w-3/4 animate-shimmer bg-gradient-to-r from-neutral-200 via-neutral-100 to-neutral-200 bg-[length:200%_100%] rounded-sm mb-8" />

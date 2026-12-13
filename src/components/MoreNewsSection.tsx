@@ -15,6 +15,7 @@ interface MoreNewsSectionProps {
   featuredStory?: Article;
   bottomStory?: Article;
   sideArticles?: Article[];
+  tabArticles?: Record<string, Article[]>;
 }
 
 const filterTabs = ['All', 'World', 'Business', 'Technology', 'Health'];
@@ -23,12 +24,53 @@ export default function MoreNewsSection({
   onArticleClick,
   featuredStory = moreNewsVanessa,
   bottomStory = moreNewsBurnham,
-  sideArticles = moreNewsSideList
+  sideArticles = moreNewsSideList,
+  tabArticles
 }: MoreNewsSectionProps) {
   const [activeTab, setActiveTab] = useState('All');
 
+  const allFallbacks: Article[] = [moreNewsVanessa, moreNewsBurnham, ...moreNewsSideList];
+
+  let resolvedFeatured: Article;
+  let resolvedBottom: Article;
+  let displayedSideArticles: Article[];
+
+  if (activeTab === 'All') {
+    resolvedFeatured = featuredStory || moreNewsVanessa;
+    resolvedBottom = bottomStory || moreNewsBurnham;
+    const candidateSide: Article[] = [...(sideArticles && sideArticles.length > 0 ? sideArticles : [])];
+    if (candidateSide.length < 4) {
+      for (const fallback of moreNewsSideList) {
+        if (
+          fallback.id !== resolvedFeatured.id &&
+          fallback.title !== resolvedFeatured.title &&
+          fallback.id !== resolvedBottom.id &&
+          fallback.title !== resolvedBottom.title &&
+          !candidateSide.some((a) => a.id === fallback.id || a.title === fallback.title)
+        ) {
+          candidateSide.push(fallback);
+          if (candidateSide.length >= 4) break;
+        }
+      }
+    }
+    displayedSideArticles = candidateSide.slice(0, 4);
+  } else {
+    const tabList: Article[] = [...(tabArticles?.[activeTab] || [])];
+    if (tabList.length < 6) {
+      for (const fallback of allFallbacks) {
+        if (!tabList.some((a) => a.id === fallback.id || a.title === fallback.title)) {
+          tabList.push(fallback);
+          if (tabList.length >= 6) break;
+        }
+      }
+    }
+    resolvedFeatured = tabList[0] || moreNewsVanessa;
+    resolvedBottom = tabList[1] || moreNewsBurnham;
+    displayedSideArticles = tabList.slice(2, 6);
+  }
+
   return (
-    <section className="max-w-[1640px] mx-auto px-4 sm:px-6 md:px-8 pt-5 pb-8">
+    <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-5 pb-8">
       {/* 
         Header Row:
         "More News" on left, Category Tabs (All, World, Business, Technology, Health) on right
@@ -70,14 +112,14 @@ export default function MoreNewsSection({
           
           {/* Top Card: Vanessa Trump White House Side-by-Side */}
           <article
-            onClick={() => onArticleClick?.(featuredStory)}
+            onClick={() => onArticleClick?.(resolvedFeatured)}
             className="group cursor-pointer flex flex-col sm:flex-row gap-5 sm:gap-6 2xl:gap-7 items-start"
           >
-            {featuredStory.imageUrl && (
+            {resolvedFeatured.imageUrl && (
               <div className="w-full sm:w-[320px] md:w-[350px] lg:w-[370px] xl:w-[400px] 2xl:w-[495px] aspect-[8/7] relative overflow-hidden bg-neutral-100 shrink-0">
                 <Image
-                  src={featuredStory.imageUrl}
-                  alt={featuredStory.imageAlt || featuredStory.title}
+                  src={resolvedFeatured.imageUrl}
+                  alt={resolvedFeatured.imageAlt || resolvedFeatured.title}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
                 />
@@ -86,34 +128,34 @@ export default function MoreNewsSection({
 
             <div className="flex flex-col justify-start pt-0.5">
               <div className="font-sans font-extrabold text-[14.5px] sm:text-[15.5px] xl:text-[16px] 2xl:text-[17px] text-neutral-600 uppercase tracking-wider mb-2.5">
-                {featuredStory.category}
+                {resolvedFeatured.category}
               </div>
-              <h3 className="font-sans font-bold text-[26px] sm:text-[30px] lg:text-[32px] xl:text-[34px] 2xl:text-[41px] leading-[1.15] text-neutral-950 group-hover:underline max-w-[415px]">
-                {featuredStory.title}
+              <h3 className="font-sans font-bold text-[26px] sm:text-[30px] lg:text-[32px] xl:text-[34px] 2xl:text-[41px] leading-[1.15] text-neutral-950 group-hover:underline max-w-[415px] line-clamp-3">
+                {resolvedFeatured.title}
               </h3>
-              {featuredStory.summary && (
-                <p className="font-sans text-[15.5px] sm:text-[16.5px] xl:text-[17.5px] 2xl:text-[19px] text-neutral-600 leading-[1.55] font-normal mt-4 max-w-[365px] xl:max-w-[355px] 2xl:max-w-[375px]">
-                  {featuredStory.summary}
+              {resolvedFeatured.summary && (
+                <p className="font-sans text-[15.5px] sm:text-[16.5px] xl:text-[17.5px] 2xl:text-[19px] text-neutral-600 leading-[1.55] font-normal mt-4 max-w-[365px] xl:max-w-[355px] 2xl:max-w-[375px] line-clamp-3">
+                  {resolvedFeatured.summary}
                 </p>
               )}
               <div className="flex items-center space-x-2.5 font-sans font-bold text-[12.5px] sm:text-[13.5px] 2xl:text-[14.5px] text-neutral-500 uppercase tracking-wide mt-5">
-                <span>{featuredStory.time}</span>
+                <span>{resolvedFeatured.time}</span>
                 <span>|</span>
-                <span className="text-neutral-600 hover:underline">{featuredStory.category}</span>
+                <span className="text-neutral-600 hover:underline">{resolvedFeatured.category}</span>
               </div>
             </div>
           </article>
 
           {/* Bottom Card: Andy Burnham InDepth Card in light grey container */}
           <article
-            onClick={() => onArticleClick?.(bottomStory)}
+            onClick={() => onArticleClick?.(resolvedBottom)}
             className="group cursor-pointer flex flex-col sm:flex-row gap-5 sm:gap-6 2xl:gap-7 items-stretch bg-[#f7f7f7] transition hover:bg-[#efefef]"
           >
-            {bottomStory.imageUrl && (
+            {resolvedBottom.imageUrl && (
               <div className="w-full sm:w-[320px] md:w-[350px] lg:w-[370px] xl:w-[400px] 2xl:w-[495px] aspect-[2/1] relative overflow-hidden bg-[#f7f7f7] shrink-0">
                 <Image
-                  src={bottomStory.imageUrl}
-                  alt={bottomStory.imageAlt || bottomStory.title}
+                  src={resolvedBottom.imageUrl}
+                  alt={resolvedBottom.imageAlt || resolvedBottom.title}
                   fill
                   className="object-cover object-bottom group-hover:scale-105 transition-transform duration-300"
                 />
@@ -122,13 +164,13 @@ export default function MoreNewsSection({
 
             <div className="flex flex-col justify-center w-full p-5 sm:p-0 sm:py-5 sm:pr-6">
               <div className="font-sans font-extrabold text-[14.5px] sm:text-[15.5px] xl:text-[16px] 2xl:text-[17px] text-neutral-600 uppercase tracking-wider mb-2">
-                {bottomStory.category}
+                {resolvedBottom.category}
               </div>
-              <h3 className="font-sans font-bold text-[22px] sm:text-[24px] lg:text-[25px] xl:text-[27px] 2xl:text-[31px] leading-[1.2] text-neutral-950 group-hover:underline max-w-[345px] 2xl:max-w-[365px]">
-                {bottomStory.title}
+              <h3 className="font-sans font-bold text-[22px] sm:text-[24px] lg:text-[25px] xl:text-[27px] 2xl:text-[31px] leading-[1.2] text-neutral-950 group-hover:underline max-w-[345px] 2xl:max-w-[365px] line-clamp-3">
+                {resolvedBottom.title}
               </h3>
               <div className="font-sans font-bold text-[12.5px] sm:text-[13.5px] 2xl:text-[14.5px] text-neutral-500 uppercase tracking-wide mt-4">
-                {bottomStory.time}
+                {resolvedBottom.time}
               </div>
             </div>
           </article>
@@ -137,7 +179,7 @@ export default function MoreNewsSection({
 
         {/* Right Column: 4 Stacked News Items */}
         <div className="flex flex-col space-y-7 xl:space-y-8 2xl:space-y-9">
-          {sideArticles.map((item) => (
+          {displayedSideArticles.map((item) => (
             <article
               key={item.id}
               onClick={() => onArticleClick?.(item)}
@@ -158,7 +200,7 @@ export default function MoreNewsSection({
                 <div className="font-sans font-extrabold text-[14px] sm:text-[15px] xl:text-[15.5px] 2xl:text-[16px] text-neutral-600 uppercase tracking-wider mb-1.5">
                   {item.category}
                 </div>
-                <h4 className="font-sans font-bold text-[18px] sm:text-[19px] lg:text-[20px] xl:text-[21px] 2xl:text-[22px] leading-[1.26] text-neutral-950 group-hover:underline">
+                <h4 className="font-sans font-bold text-[18px] sm:text-[19px] lg:text-[20px] xl:text-[21px] 2xl:text-[22px] leading-[1.26] text-neutral-950 group-hover:underline line-clamp-3">
                   {item.title}
                 </h4>
                 <div className="font-sans font-bold text-[12px] sm:text-[13px] 2xl:text-[13.5px] text-neutral-500 uppercase tracking-wide mt-2">

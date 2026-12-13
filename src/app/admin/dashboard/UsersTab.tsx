@@ -13,6 +13,9 @@ export interface AdminManagedUser {
   email: string;
   role: UserRole;
   writer_role?: string | null;
+  author_account_type?: 'staff' | 'contributor';
+  is_on_hold?: number | boolean;
+  hold_reason?: string | null;
   profile_picture?: string | null;
   is_default_admin: boolean;
   bio?: string | null;
@@ -106,6 +109,8 @@ export default function UsersTab({ currentUser, onUsersCountChange }: UsersTabPr
   const [showPassword, setShowPassword] = useState(false);
   const [formRole, setFormRole] = useState<UserRole>('reader');
   const [formWriterRole, setFormWriterRole] = useState('');
+  const [formAuthorAccountType, setFormAuthorAccountType] = useState<'staff' | 'contributor'>('staff');
+  const [formLiftHold, setFormLiftHold] = useState(false);
   const [formBio, setFormBio] = useState('');
   const [formLinkedin, setFormLinkedin] = useState('');
   const [formPhoto, setFormPhoto] = useState('');
@@ -205,6 +210,8 @@ export default function UsersTab({ currentUser, onUsersCountChange }: UsersTabPr
     setShowPassword(false);
     setFormRole('writer');
     setFormWriterRole('');
+    setFormAuthorAccountType('staff');
+    setFormLiftHold(false);
     setFormBio('');
     setFormLinkedin('');
     setFormPhoto('');
@@ -220,6 +227,10 @@ export default function UsersTab({ currentUser, onUsersCountChange }: UsersTabPr
     setShowPassword(false);
     setFormRole(target.role);
     setFormWriterRole(target.writer_role || '');
+    setFormAuthorAccountType(
+      target.author_account_type === 'contributor' ? 'contributor' : 'staff'
+    );
+    setFormLiftHold(false);
     setFormBio(target.bio || '');
     setFormLinkedin(target.linkedin_url || '');
     setFormPhoto(target.profile_picture || '');
@@ -339,6 +350,7 @@ export default function UsersTab({ currentUser, onUsersCountChange }: UsersTabPr
             password: formPassword,
             role: formRole,
             writer_role: formRole === 'writer' ? formWriterRole.trim() : null,
+            author_account_type: formRole === 'writer' ? formAuthorAccountType : 'staff',
           }),
         });
         const data = await res.json();
@@ -356,6 +368,8 @@ export default function UsersTab({ currentUser, onUsersCountChange }: UsersTabPr
             email: cleanedEmail,
             role: formRole,
             writer_role: formRole === 'writer' ? formWriterRole.trim() : null,
+            author_account_type: formRole === 'writer' ? formAuthorAccountType : 'staff',
+            ...(formLiftHold ? { lift_hold: true } : {}),
             bio: formBio.trim(),
             linkedin_url: formLinkedin.trim(),
             profile_picture: formPhoto.trim() || null,
@@ -537,17 +551,32 @@ export default function UsersTab({ currentUser, onUsersCountChange }: UsersTabPr
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
-                            u.role === 'admin'
-                              ? 'bg-red-50 text-[#bb1919] border border-red-200'
-                              : u.role === 'writer'
-                              ? 'bg-blue-50 text-[#00508f] border border-blue-200'
-                              : 'bg-gray-100 text-neutral-700 border border-gray-200'
-                          }`}
-                        >
-                          {u.role}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
+                              u.role === 'admin'
+                                ? 'bg-red-50 text-[#bb1919] border border-red-200'
+                                : u.role === 'writer'
+                                ? u.author_account_type === 'contributor'
+                                  ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                  : 'bg-blue-50 text-[#00508f] border border-blue-200'
+                                : 'bg-gray-100 text-neutral-700 border border-gray-200'
+                            }`}
+                          >
+                            {u.role === 'writer'
+                              ? u.author_account_type === 'contributor'
+                                ? 'Contributor'
+                                : 'Staff'
+                              : u.role}
+                          </span>
+                          {u.role === 'writer' &&
+                            u.author_account_type === 'contributor' &&
+                            Boolean(u.is_on_hold) && (
+                              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-red-100 text-red-700 border border-red-200">
+                                On Hold
+                              </span>
+                            )}
+                        </div>
                         {u.role === 'writer' && u.writer_role && (
                           <div className="text-xs text-neutral-600 mt-1 font-medium">
                             {u.writer_role}
@@ -750,18 +779,68 @@ export default function UsersTab({ currentUser, onUsersCountChange }: UsersTabPr
               </div>
 
               {formRole === 'writer' && (
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
-                    Roles / Editorial Beat (e.g. Senior Politics Correspondent)
-                  </label>
-                  <input
-                    type="text"
-                    value={formWriterRole}
-                    onChange={(e) => setFormWriterRole(e.target.value)}
-                    placeholder="Reporter, Senior Editor, Desk Correspondent..."
-                    className="w-full border border-gray-300 rounded px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-black"
-                  />
-                </div>
+                <>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+                      Author Account Type
+                    </label>
+                    <select
+                      value={formAuthorAccountType}
+                      onChange={(e) =>
+                        setFormAuthorAccountType(
+                          e.target.value === 'contributor' ? 'contributor' : 'staff'
+                        )
+                      }
+                      className="w-full border border-gray-300 rounded px-3 py-2 text-sm text-neutral-900 bg-white focus:outline-none focus:border-black"
+                    >
+                      <option value="staff">
+                        Staff (Unlimited articles, never suspended)
+                      </option>
+                      <option value="contributor">
+                        Contributor (Must submit 5 articles/week or account held)
+                      </option>
+                    </select>
+                    <p className="text-[11px] text-neutral-500 mt-1">
+                      {formAuthorAccountType === 'contributor'
+                        ? 'Contributor must submit at least 5 articles every 7 days or submitting will be placed on hold.'
+                        : 'Staff writers can submit articles anytime without weekly quota holds.'}
+                    </p>
+                  </div>
+
+                  {editingUser &&
+                    Boolean(editingUser.is_on_hold) &&
+                    formAuthorAccountType === 'contributor' && (
+                      <label className="flex items-start gap-2.5 p-3 rounded border border-red-200 bg-red-50/70 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={formLiftHold}
+                          onChange={(e) => setFormLiftHold(e.target.checked)}
+                          className="mt-0.5 rounded border-red-300 text-red-600 focus:ring-red-500"
+                        />
+                        <span className="text-xs text-red-800">
+                          <strong className="block font-bold">
+                            Lift Hold &amp; Reactivate Contributor
+                          </strong>
+                          <span className="text-[11px] text-red-600">
+                            Starts a fresh 7-day cycle so the contributor can submit articles again.
+                          </span>
+                        </span>
+                      </label>
+                    )}
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+                      Roles / Editorial Beat (e.g. Senior Politics Correspondent)
+                    </label>
+                    <input
+                      type="text"
+                      value={formWriterRole}
+                      onChange={(e) => setFormWriterRole(e.target.value)}
+                      placeholder="Reporter, Senior Editor, Desk Correspondent..."
+                      className="w-full border border-gray-300 rounded px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:border-black"
+                    />
+                  </div>
+                </>
               )}
 
               {editingUser && (
@@ -834,7 +913,11 @@ export default function UsersTab({ currentUser, onUsersCountChange }: UsersTabPr
                   <p className="text-xs text-neutral-500">{viewingUser.email}</p>
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-gray-100 text-neutral-800">
-                      {viewingUser.role}
+                      {viewingUser.role === 'writer'
+                        ? viewingUser.author_account_type === 'contributor'
+                          ? 'Contributor'
+                          : 'Staff'
+                        : viewingUser.role}
                     </span>
                     {viewingUser.is_default_admin && (
                       <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900">

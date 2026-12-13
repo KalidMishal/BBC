@@ -8,6 +8,11 @@ export interface AuthUser {
   full_name?: string | null;
   role: UserRole;
   writer_role?: string | null;
+  author_account_type?: 'staff' | 'contributor';
+  is_on_hold?: number | boolean;
+  hold_reason?: string | null;
+  quota_cycle_start?: string | null;
+  cycle_end?: string | null;
   is_default_admin?: boolean;
   profile_picture?: string | null;
   bio?: string | null;
@@ -86,6 +91,10 @@ export interface EditorialPost {
   status: 'draft' | 'pending' | 'published' | 'trash' | 'rejected';
   placement?: string;
   section_key?: string;
+  newsletterBanner?: string;
+  newsletter_banner?: string;
+  targetEmails?: string[];
+  target_emails?: string[];
   rejection_reason?: string | null;
   rejectionReason?: string | null;
   author_id?: number | null;
