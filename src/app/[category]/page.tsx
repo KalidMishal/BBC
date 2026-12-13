@@ -87,8 +87,15 @@ export default function CategoryPage({ params }: CategoryPageProps) {
     return () => controller.abort();
   }, [decodedSlug]);
 
-  const navigateToArticle = (target?: { slug?: string; id?: string }) => {
-    const key = target?.slug || target?.id;
+  const toHeadingSlug = (title?: string) =>
+    (title || '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+  const navigateToArticle = (target?: { slug?: string; id?: string; title?: string }) => {
+    const key = target?.slug || toHeadingSlug(target?.title) || target?.id;
     if (key) {
       router.push(`/news/articles/${encodeURIComponent(key)}`);
       return;
