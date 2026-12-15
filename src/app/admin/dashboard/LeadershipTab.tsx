@@ -496,12 +496,20 @@ export default function LeadershipTab() {
                       </div>
                     ) : (
                       <>
-                        <div>
-                          <div className="font-bold text-sm text-[#141414]">
-                            {sec.name}
-                          </div>
-                          <div className="text-[11px] text-gray-400">
-                            slug: {sec.slug}
+                        <div className="flex items-center gap-3">
+                          <span
+                            className="text-gray-400 select-none text-sm leading-none"
+                            title="Drag to reorder section"
+                          >
+                            ⋮⋮
+                          </span>
+                          <div>
+                            <div className="font-bold text-sm text-[#141414]">
+                              {sec.name}
+                            </div>
+                            <div className="text-[11px] text-gray-400">
+                              slug: {sec.slug}
+                            </div>
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
