@@ -2345,12 +2345,14 @@ function WriterNewPostContent() {
                     return (
                       <div
                         className={`text-[11px] font-mono ${
-                          wordCount > 0 && !isValid
+                          isValid
+                            ? 'text-emerald-600 font-semibold'
+                            : wordCount > 0
                             ? 'text-red-600 font-semibold'
                             : 'text-gray-400'
                         }`}
                       >
-                        {wordCount} / 12 words · Must be 3–12 words
+                        Must be 3–12 words
                       </div>
                     );
                   })()}
