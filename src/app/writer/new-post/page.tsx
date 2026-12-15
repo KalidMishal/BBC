@@ -303,6 +303,7 @@ function WriterNewPostContent() {
     const html = `<figure contenteditable="false" draggable="true" style="margin:20px 0;width:100%;cursor:grab;">${embedHtml}${captionHtml}</figure><p><br></p>`;
 
     if (videoThumbInput.trim() && !coverImageUrl) {
+      hasSeparateManualCoverRef.current = true;
       setCoverImageUrl(videoThumbInput.trim());
     }
 
