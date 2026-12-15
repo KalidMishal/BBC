@@ -298,7 +298,7 @@ function WriterNewPostContent() {
       embedHtml = `<video src="${url}" controls style="width:100%;border-radius:6px;display:block;"></video>`;
     }
     const captionHtml = caption
-      ? `<figcaption contenteditable="false" style="font-size:13px;color:#767676;margin-top:8px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;font-family:serif;font-style:italic;user-select:none;">${caption}</figcaption>`
+      ? `<figcaption contenteditable="false" style="text-align:left;font-size:13px;color:#767676;margin-top:8px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;font-family:serif;font-style:italic;user-select:none;">${caption}</figcaption>`
       : `<div contenteditable="false" style="border-bottom:1px solid #e5e7eb;margin-top:8px;"></div>`;
     const html = `<figure contenteditable="false" draggable="true" style="margin:20px 0;width:100%;cursor:grab;">${embedHtml}${captionHtml}</figure><p><br></p>`;
 
