@@ -13,7 +13,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import ArticleSidebarAds from '../../../components/ArticleSidebarAds';
 import AuthorProfile from '../../../components/AuthorProfile';
 import { SkeletonPage, Spinner } from '../../../components/Skeletons';
-import { analyzeArticleSeo } from '../../../lib/seoAnalysis';
+import { analyzeArticleSeo, pickBestFocusKeyword } from '../../../lib/seoAnalysis';
 import { API_BASE_URL, resolveMediaUrl } from '../../../lib/api';
 import {
   authHeaders,
@@ -476,15 +476,13 @@ function WriterNewPostContent() {
           ? `${snippetBase.substring(0, 350)}...`
           : snippetBase;
 
-      let generatedKeyword = '';
-      if (title.trim()) {
-        const words = title.trim().split(/\s+/).filter(Boolean);
-        generatedKeyword = words
-          .slice(0, 2)
-          .join(' ')
-          .replace(/'s/g, '')
-          .replace(/[^a-zA-Z0-9 ]/g, '');
-      }
+      const generatedKeyword =
+        pickBestFocusKeyword({
+          title,
+          subtitle,
+          bodyHtml: editorRef.current?.innerHTML || '',
+          metaDescription: metaDesc,
+        }) || '';
 
       if (force) {
         setCardSummary(snippet);
@@ -494,6 +492,10 @@ function WriterNewPostContent() {
         setEditedMetaDescription(false);
         setEditedFocusKeyword(false);
         showToast('SEO metadata generated from article');
+      } else {
+        if (!editedCardSummary && snippet) setCardSummary(snippet);
+        if (!editedMetaDescription && metaDesc) setMetaDescription(metaDesc);
+        if (!editedFocusKeyword && generatedKeyword) setFocusKeyword(generatedKeyword);
       }
 
       // Auto-generate 10-15 tags from title, subtitle, description, and category
@@ -2930,7 +2932,11 @@ function WriterNewPostContent() {
                           NodeFilter.SHOW_TEXT
                         );
                         let firstText = walker.nextNode() as Text | null;
-                        while (firstText && !firstText.nodeValue?.trim()) {
+                        while (
+                          firstText &&
+                          (!firstText.nodeValue?.trim() ||
+                            Boolean(firstText.parentElement?.closest('figcaption')))
+                        ) {
                           firstText = walker.nextNode() as Text | null;
                         }
                         if (firstText && firstText.nodeValue) {
