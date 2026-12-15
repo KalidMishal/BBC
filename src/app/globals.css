@@ -95,7 +95,9 @@ body {
   margin-bottom: 1.25rem;
 }
 
-.bbc-article-content > p:first-of-type::first-letter {
+.bbc-article-content > p:first-of-type::first-letter,
+.bbc-article-content > div:first-of-type::first-letter,
+.bbc-article-content::first-letter {
   font-family: Georgia, Cambria, "Times New Roman", Times, serif;
   font-weight: 700;
   font-size: 3.35rem;

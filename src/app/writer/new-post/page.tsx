@@ -220,6 +220,21 @@ function WriterNewPostContent() {
   const historyRef = useRef<string[]>(['']);
   const historyIndexRef = useRef<number>(0);
 
+  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
+  const [videoUrlInput, setVideoUrlInput] = useState('');
+  const [videoThumbInput, setVideoThumbInput] = useState('');
+  const [videoCaptionInput, setVideoCaptionInput] = useState('');
+  const [uploadingVideoThumb, setUploadingVideoThumb] = useState(false);
+  const videoThumbFileRef = useRef<HTMLInputElement>(null);
+
+  const detectVideoThumbnail = (url: string): string => {
+    const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    if (ytMatch) return `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
+    const dmMatch = url.match(/dailymotion\.com\/video\/([A-Za-z0-9]+)/);
+    if (dmMatch) return `https://www.dailymotion.com/thumbnail/video/${dmMatch[1]}`;
+    return '';
+  };
+
   const pushHistorySnapshot = useCallback((html: string) => {
     const current = historyRef.current[historyIndexRef.current];
     if (current === html) return;
@@ -255,24 +270,43 @@ function WriterNewPostContent() {
   }, []);
 
   const handleInsertVideo = useCallback(() => {
-    if (!editorRef.current) return;
-    const raw = window.prompt('Paste YouTube, Vimeo, or MP4 video URL:');
-    if (!raw || !raw.trim()) return;
-    const url = raw.trim();
-    let html = '';
+    setVideoUrlInput('');
+    setVideoThumbInput('');
+    setVideoCaptionInput('');
+    setIsVideoModalOpen(true);
+  }, []);
+
+  const handleConfirmInsertVideo = useCallback(() => {
+    if (!editorRef.current || !videoUrlInput.trim()) return;
+    const url = videoUrlInput.trim();
+    const caption = videoCaptionInput.trim();
+    let embedHtml = '';
     const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
     const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+    const dmMatch = url.match(/dailymotion\.com\/video\/([A-Za-z0-9]+)/);
     if (ytMatch) {
-      html = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;margin:20px 0;"><iframe src="https://www.youtube.com/embed/${ytMatch[1]}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div><p><br></p>`;
+      embedHtml = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;"><iframe src="https://www.youtube.com/embed/${ytMatch[1]}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div>`;
     } else if (vimeoMatch) {
-      html = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;margin:20px 0;"><iframe src="https://player.vimeo.com/video/${vimeoMatch[1]}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div><p><br></p>`;
+      embedHtml = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;"><iframe src="https://player.vimeo.com/video/${vimeoMatch[1]}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div>`;
+    } else if (dmMatch) {
+      embedHtml = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;"><iframe src="https://www.dailymotion.com/embed/video/${dmMatch[1]}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div>`;
     } else {
-      html = `<div style="margin:20px 0;"><video src="${url}" controls style="width:100%;border-radius:6px;"></video></div><p><br></p>`;
+      embedHtml = `<video src="${url}" controls style="width:100%;border-radius:6px;display:block;"></video>`;
     }
+    const captionHtml = caption
+      ? `<figcaption style="font-size:13px;color:#767676;margin-top:8px;font-family:serif;font-style:italic;">${caption}</figcaption>`
+      : '';
+    const html = `<figure style="margin:20px 0;width:100%;">${embedHtml}${captionHtml}</figure><p><br></p>`;
+
+    if (videoThumbInput.trim() && !coverImageUrl) {
+      setCoverImageUrl(videoThumbInput.trim());
+    }
+
     editorRef.current.focus();
     document.execCommand('insertHTML', false, html);
     pushHistorySnapshot(editorRef.current.innerHTML);
-  }, [pushHistorySnapshot]);
+    setIsVideoModalOpen(false);
+  }, [videoUrlInput, videoThumbInput, videoCaptionInput, coverImageUrl, pushHistorySnapshot]);
   const editingFigureRef = useRef<HTMLElement | null>(null);
   const hasSeparateManualCoverRef = useRef<boolean>(false);
   const imageToolbarRef = useRef<HTMLDivElement>(null);
@@ -3687,6 +3721,131 @@ function WriterNewPostContent() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Insert Article Video Modal */}
+      {isVideoModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-[520px] w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[#141414]">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e3120b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="23 7 16 12 23 17 23 7" />
+                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                </svg>
+                <h3 className="text-sm font-bold uppercase tracking-wider">
+                  INSERT ARTICLE VIDEO
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsVideoModalOpen(false)}
+                className="text-gray-400 hover:text-black cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">
+                PASTE VIDEO LINK (YOUTUBE, VIMEO, DAILYMOTION, RUMBLE, OR MP4)
+              </label>
+              <input
+                type="url"
+                value={videoUrlInput}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setVideoUrlInput(val);
+                  const detected = detectVideoThumbnail(val);
+                  if (detected) setVideoThumbInput(detected);
+                }}
+                placeholder="https://www.youtube.com/watch?v=... or https://vimeo.com/..."
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#1a65d6]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">
+                VIDEO THUMBNAIL IMAGE (FOR CARDS &amp; DASHBOARD)
+              </label>
+              <input
+                type="url"
+                value={videoThumbInput}
+                onChange={(e) => setVideoThumbInput(e.target.value)}
+                placeholder="Auto-detected for YouTube/Dailymotion or paste URL..."
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#1a65d6] mb-2"
+              />
+              <input
+                ref={videoThumbFileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setUploadingVideoThumb(true);
+                  try {
+                    const form = new FormData();
+                    form.append('file', file);
+                    form.append('folder', 'articles');
+                    const res = await fetch(`${API_BASE_URL}/upload`, {
+                      method: 'POST',
+                      headers: authHeaders(),
+                      body: form,
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success && data.url) {
+                      setVideoThumbInput(data.url);
+                    }
+                  } finally {
+                    setUploadingVideoThumb(false);
+                    e.target.value = '';
+                  }
+                }}
+              />
+              <button
+                type="button"
+                disabled={uploadingVideoThumb}
+                onClick={() => videoThumbFileRef.current?.click()}
+                className="w-full py-2.5 border border-dashed border-gray-300 rounded text-xs font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer"
+              >
+                {uploadingVideoThumb
+                  ? 'Uploading Thumbnail...'
+                  : 'Or Click to Upload Custom Thumbnail Image'}
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">
+                VIDEO CAPTION (OPTIONAL)
+              </label>
+              <input
+                type="text"
+                value={videoCaptionInput}
+                onChange={(e) => setVideoCaptionInput(e.target.value)}
+                placeholder="Describe this video..."
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#1a65d6]"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <button
+                type="button"
+                onClick={() => setIsVideoModalOpen(false)}
+                className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 rounded text-xs font-bold uppercase tracking-wider text-gray-700 cursor-pointer"
+              >
+                CANCEL
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmInsertVideo}
+                className="px-6 py-2.5 bg-[#e3120b] hover:bg-[#c00f09] text-white rounded text-xs font-bold uppercase tracking-wider cursor-pointer"
+              >
+                INSERT VIDEO
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>
