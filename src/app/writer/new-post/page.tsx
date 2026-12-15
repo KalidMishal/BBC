@@ -493,6 +493,26 @@ function WriterNewPostContent() {
         setEditedMetaDescription(false);
         setEditedFocusKeyword(false);
         showToast('SEO metadata generated from article');
+      }
+
+      // Auto-generate 10-15 tags from title, subtitle, description, and category
+      const stopWords = new Set([
+        'the','and','for','with','that','this','from','into','your','have','has','was','were','are','will','would','could','should','about','after','before','over','under','between','through','during','without','within','against','among','their','there','these','those','what','when','where','which','while','who','whom','whose','why','how','all','any','both','each','more','most','other','some','such','than','too','very','just','only','also','been','being','they','them','then','here','said','says'
+      ]);
+      const combined = `${title} ${subtitle} ${text} ${mainCategory}`.toLowerCase();
+      const rawWords = combined.match(/[a-z0-9]{3,}/g) || [];
+      const freq = new Map<string, number>();
+      for (const w of rawWords) {
+        if (!stopWords.has(w)) {
+          freq.set(w, (freq.get(w) || 0) + 1);
+        }
+      }
+      const autoTags = Array.from(freq.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 15)
+        .map(([w]) => w.toUpperCase());
+      if (autoTags.length > 0 && (force || tags.length <= 1)) {
+        setTags(autoTags);
       } else {
         if (!editedCardSummary && snippet) setCardSummary(snippet);
         if (!editedMetaDescription && snippet) setMetaDescription(snippet);
@@ -2836,6 +2856,33 @@ function WriterNewPostContent() {
                     onFocus={checkFormats}
                     onInput={() => {
                       if (editorRef.current) {
+                        const walker = document.createTreeWalker(
+                          editorRef.current,
+                          NodeFilter.SHOW_TEXT
+                        );
+                        let firstText = walker.nextNode() as Text | null;
+                        while (firstText && !firstText.nodeValue?.trim()) {
+                          firstText = walker.nextNode() as Text | null;
+                        }
+                        if (firstText && firstText.nodeValue) {
+                          const val = firstText.nodeValue;
+                          const idx = val.search(/[a-zA-Z]/);
+                          if (idx !== -1 && /[a-z]/.test(val[idx])) {
+                            const sel = window.getSelection();
+                            const offset = sel && sel.anchorNode === firstText ? sel.anchorOffset : null;
+                            firstText.nodeValue =
+                              val.slice(0, idx) + val[idx].toUpperCase() + val.slice(idx + 1);
+                            if (offset !== null && sel) {
+                              try {
+                                const r = document.createRange();
+                                r.setStart(firstText, offset);
+                                r.collapse(true);
+                                sel.removeAllRanges();
+                                sel.addRange(r);
+                              } catch {}
+                            }
+                          }
+                        }
                         pushHistorySnapshot(editorRef.current.innerHTML);
                       }
                       checkFormats();
