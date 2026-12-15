@@ -1302,6 +1302,9 @@ function WriterNewPostContent() {
       fig.style.display = 'block';
       fig.style.textAlign = 'left';
       fig.style.float = 'left';
+      if (!fig.style.width || fig.style.width === '100%') {
+        fig.style.width = '450px';
+      }
       fig.style.margin = '0 20px 20px 0';
       fig.style.whiteSpace = 'normal';
       if (!fig.nextElementSibling || fig.nextElementSibling.tagName !== 'P') {
@@ -1345,6 +1348,9 @@ function WriterNewPostContent() {
       fig.style.display = 'block';
       fig.style.textAlign = 'right';
       fig.style.float = 'right';
+      if (!fig.style.width || fig.style.width === '100%') {
+        fig.style.width = '450px';
+      }
       fig.style.margin = '0 0 20px 20px';
       fig.style.whiteSpace = 'normal';
       if (!fig.nextElementSibling || fig.nextElementSibling.tagName !== 'P') {
