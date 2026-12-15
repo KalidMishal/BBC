@@ -1492,33 +1492,51 @@ function WriterNewPostContent() {
     figure.appendChild(img);
 
     if (imageCaption.trim() || imageCredit.trim()) {
+      const hasCaption = Boolean(imageCaption.trim());
+      const hasCredit = Boolean(imageCredit.trim());
       const cap = document.createElement('figcaption');
       cap.style.display = 'flex';
-      cap.style.justifyContent = 'space-between';
+      cap.style.justifyContent = hasCaption ? 'space-between' : 'flex-end';
       cap.style.alignItems = 'flex-start';
+      cap.style.gap = '10px';
+      cap.style.width = '100%';
+      cap.style.maxWidth = '100%';
       cap.style.fontSize = '14px';
       cap.style.color = '#767676';
       cap.style.marginTop = '8px';
       cap.style.fontFamily = 'serif';
 
-      const capText = document.createElement('span');
-      capText.innerText = imageCaption.trim();
-      capText.style.textAlign = 'left';
-      capText.style.fontStyle = 'italic';
+      if (hasCaption) {
+        const capText = document.createElement('span');
+        capText.innerText = imageCaption.trim();
+        capText.style.textAlign = 'left';
+        capText.style.fontStyle = 'italic';
+        capText.style.flex = '1 1 0%';
+        capText.style.minWidth = '0';
+        capText.style.overflowWrap = 'anywhere';
+        capText.style.wordBreak = 'break-word';
+        cap.appendChild(capText);
+      }
 
-      const creditText = document.createElement('span');
-      const trimmedCredit = imageCredit.trim();
-      creditText.innerText = trimmedCredit
-        ? `(Photo: ${trimmedCredit.charAt(0).toUpperCase() + trimmedCredit.slice(1)})`
-        : '';
-      creditText.style.textAlign = 'right';
-      creditText.style.fontSize = '12px';
-      creditText.style.fontWeight = 'normal';
-      creditText.style.color = '#a0a0a0';
-      creditText.style.marginLeft = '16px';
+      if (hasCredit) {
+        const creditText = document.createElement('span');
+        const trimmedCredit = imageCredit.trim();
+        creditText.innerText = `(Photo: ${trimmedCredit.charAt(0).toUpperCase() + trimmedCredit.slice(1)})`;
+        creditText.style.textAlign = 'right';
+        creditText.style.fontSize = '12px';
+        creditText.style.fontWeight = 'normal';
+        creditText.style.color = '#a0a0a0';
+        creditText.style.minWidth = '0';
+        creditText.style.maxWidth = hasCaption ? '45%' : '100%';
+        creditText.style.overflowWrap = 'anywhere';
+        creditText.style.wordBreak = 'break-word';
+        if (hasCaption) {
+          creditText.style.borderLeft = '1px solid #d1d5db';
+          creditText.style.paddingLeft = '10px';
+        }
+        cap.appendChild(creditText);
+      }
 
-      cap.appendChild(capText);
-      cap.appendChild(creditText);
       figure.appendChild(cap);
     }
 
