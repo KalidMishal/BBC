@@ -43,7 +43,9 @@ export default function BrandLogo({
   }, [swapOnScroll, scrollThreshold]);
 
   const wrapperClasses = onDark
-    ? `inline-flex items-center justify-center bg-white px-2.5 py-1.5 rounded-sm shadow-xs ${className}`
+    ? `inline-flex items-center justify-center bg-white px-2.5 py-1.5 ${
+        className.includes('rounded-none') ? '' : 'rounded-sm'
+      } shadow-xs ${className}`
     : `inline-flex items-center justify-center relative ${className}`;
 
   if (!swapOnScroll) {

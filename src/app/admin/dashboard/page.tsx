@@ -451,7 +451,7 @@ function AdminDashboardContent() {
 
       {/* Left Dark Editorial Control Sidebar (12 NY Capital Items) */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-[300px] bg-[#131a26] text-white flex flex-col justify-between flex-shrink-0 transition-transform duration-200 ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-[330px] bg-[#131a26] text-white flex flex-col justify-between flex-shrink-0 transition-transform duration-200 ${
           mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -465,7 +465,7 @@ function AdminDashboardContent() {
               className="flex items-center cursor-pointer hover:opacity-90 transition-opacity"
               aria-label="Washington States News Home"
             >
-              <BrandLogo onDark mainClassName="h-6" />
+              <BrandLogo onDark className="rounded-none" mainClassName="h-6" />
             </Link>
           </div>
 
