@@ -1215,8 +1215,9 @@ function WriterNewPostContent() {
     e.stopPropagation();
     const fig = selectedFigureRef.current;
     if (!fig) return;
+    const media = fig.querySelector('img, iframe, video');
+    if (!media) return;
     const img = fig.querySelector('img');
-    if (!img) return;
 
     if (action === 'SIZE_S') {
       fig.style.width = '250px';
@@ -1312,6 +1313,7 @@ function WriterNewPostContent() {
         }
       }
 
+      if (!img) return;
       setModalImageUrl(img.src || '');
       setImageFileName('');
       setUploadedCloudSuccessMsg('');
@@ -1332,7 +1334,7 @@ function WriterNewPostContent() {
       setIsImageModalOpen(true);
       return;
     } else if (action === 'DELETE') {
-      const deletedSrc = img.src;
+      const deletedSrc = img?.src || '';
       fig.remove();
       editingFigureRef.current = null;
       selectFigure(null);
