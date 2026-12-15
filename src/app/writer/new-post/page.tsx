@@ -216,6 +216,62 @@ function WriterNewPostContent() {
   // Selected figure & floating image edit toolbar
   const selectedFigureRef = useRef<HTMLElement | null>(null);
   const draggedFigureRef = useRef<HTMLElement | null>(null);
+  const historyRef = useRef<string[]>(['']);
+  const historyIndexRef = useRef<number>(0);
+
+  const pushHistorySnapshot = useCallback((html: string) => {
+    const current = historyRef.current[historyIndexRef.current];
+    if (current === html) return;
+    const next = historyRef.current.slice(0, historyIndexRef.current + 1);
+    next.push(html);
+    if (next.length > 80) next.shift();
+    historyRef.current = next;
+    historyIndexRef.current = next.length - 1;
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    if (!editorRef.current) return;
+    if (historyIndexRef.current > 0) {
+      historyIndexRef.current -= 1;
+      editorRef.current.innerHTML = historyRef.current[historyIndexRef.current] ?? '';
+      return;
+    }
+    try {
+      document.execCommand('undo');
+    } catch {}
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    if (!editorRef.current) return;
+    if (historyIndexRef.current < historyRef.current.length - 1) {
+      historyIndexRef.current += 1;
+      editorRef.current.innerHTML = historyRef.current[historyIndexRef.current] ?? '';
+      return;
+    }
+    try {
+      document.execCommand('redo');
+    } catch {}
+  }, []);
+
+  const handleInsertVideo = useCallback(() => {
+    if (!editorRef.current) return;
+    const raw = window.prompt('Paste YouTube, Vimeo, or MP4 video URL:');
+    if (!raw || !raw.trim()) return;
+    const url = raw.trim();
+    let html = '';
+    const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+    if (ytMatch) {
+      html = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;margin:20px 0;"><iframe src="https://www.youtube.com/embed/${ytMatch[1]}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div><p><br></p>`;
+    } else if (vimeoMatch) {
+      html = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;margin:20px 0;"><iframe src="https://player.vimeo.com/video/${vimeoMatch[1]}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div><p><br></p>`;
+    } else {
+      html = `<div style="margin:20px 0;"><video src="${url}" controls style="width:100%;border-radius:6px;"></video></div><p><br></p>`;
+    }
+    editorRef.current.focus();
+    document.execCommand('insertHTML', false, html);
+    pushHistorySnapshot(editorRef.current.innerHTML);
+  }, [pushHistorySnapshot]);
   const editingFigureRef = useRef<HTMLElement | null>(null);
   const hasSeparateManualCoverRef = useRef<boolean>(false);
   const imageToolbarRef = useRef<HTMLDivElement>(null);
@@ -1991,7 +2047,7 @@ function WriterNewPostContent() {
               <div className="sticky top-[70px] z-[40] mx-3 sm:mx-6 mt-5 px-2.5 py-1.5 flex flex-wrap sm:flex-nowrap items-center gap-0.5 sm:gap-1 sm:overflow-x-auto custom-scrollbar-hide bg-[#f8f9fa]/95 backdrop-blur-sm border border-gray-200 rounded-xl shadow-xs">
                 <button
                   type="button"
-                  onClick={() => execCommand('undo')}
+                  onClick={handleUndo}
                   title="Undo"
                   className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-200/60 rounded transition-colors cursor-pointer shrink-0"
                 >
@@ -2011,7 +2067,7 @@ function WriterNewPostContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => execCommand('redo')}
+                  onClick={handleRedo}
                   title="Redo"
                   className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-200/60 rounded transition-colors cursor-pointer shrink-0"
                 >
@@ -2073,44 +2129,15 @@ function WriterNewPostContent() {
 
                 <button
                   type="button"
-                  onClick={handleIncreaseFontSize}
-                  title="Increase Font Size / Drop Cap"
-                  className="p-1.5 text-gray-700 hover:bg-gray-200/50 rounded flex items-start cursor-pointer shrink-0"
+                  onClick={handleInsertVideo}
+                  title="Insert Video"
+                  className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-200/50 rounded transition-colors cursor-pointer shrink-0"
                 >
-                  <span className="font-serif text-[17px] leading-none font-medium">
-                    A
-                  </span>
-                  <svg
-                    width="10"
-                    height="10"
-                    viewBox="0 0 24 24"
-                    fill="#3b82f6"
-                    className="ml-0.5 mt-0.5"
-                  >
-                    <polygon points="12 6 20 18 4 18" />
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="23 7 16 12 23 17 23 7" />
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
                   </svg>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleDecreaseFontSize}
-                  title="Decrease Font Size"
-                  className="p-1.5 text-gray-700 hover:bg-gray-200/50 rounded flex items-start cursor-pointer shrink-0"
-                >
-                  <span className="font-serif text-[15px] leading-none mt-[2px]">
-                    A
-                  </span>
-                  <svg
-                    width="10"
-                    height="10"
-                    viewBox="0 0 24 24"
-                    fill="#3b82f6"
-                    className="ml-0.5 mt-0.5"
-                  >
-                    <polygon points="12 18 20 6 4 6" />
-                  </svg>
-                </button>
-
-                <div className="w-px h-5 bg-gray-200 mx-1.5 shrink-0" />
 
                 <button
                   type="button"
@@ -2296,18 +2323,24 @@ function WriterNewPostContent() {
 
               {/* Editor Writing Surface */}
               <div className="flex-1 px-5 sm:px-10 pt-8 pb-10 flex flex-col relative">
-                <textarea
-                  ref={titleRef}
-                  placeholder="Add Title..."
-                  rows={1}
-                  value={title}
-                  onChange={(e) => {
-                    setTitle(e.target.value);
-                    e.target.style.height = 'auto';
-                    e.target.style.height = `${e.target.scrollHeight}px`;
-                  }}
-                  className="w-full text-3xl sm:text-4xl font-serif font-bold text-[#131a26] placeholder:text-gray-300 border-none outline-none focus:ring-0 mb-4 bg-transparent resize-none overflow-hidden"
-                />
+                <div className="mb-4">
+                  <textarea
+                    ref={titleRef}
+                    placeholder="Add Title..."
+                    rows={1}
+                    maxLength={120}
+                    value={title}
+                    onChange={(e) => {
+                      setTitle(e.target.value.slice(0, 120));
+                      e.target.style.height = 'auto';
+                      e.target.style.height = `${e.target.scrollHeight}px`;
+                    }}
+                    className="w-full text-3xl sm:text-4xl font-serif font-bold text-[#131a26] placeholder:text-gray-300 border-none outline-none focus:ring-0 mb-1 bg-transparent resize-none overflow-hidden"
+                  />
+                  <div className="text-[11px] font-mono text-gray-400 text-right">
+                    {title.length} / 120
+                  </div>
+                </div>
 
                 <textarea
                   ref={subtitleRef}
@@ -2674,6 +2707,9 @@ function WriterNewPostContent() {
                     onMouseUp={checkFormats}
                     onFocus={checkFormats}
                     onInput={() => {
+                      if (editorRef.current) {
+                        pushHistorySnapshot(editorRef.current.innerHTML);
+                      }
                       checkFormats();
                       detectSlashCommand();
                     }}

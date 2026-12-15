@@ -95,6 +95,17 @@ body {
   margin-bottom: 1.25rem;
 }
 
+.bbc-article-content > p:first-of-type::first-letter {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+  font-weight: 700;
+  font-size: 3.35rem;
+  line-height: 0.85;
+  float: left;
+  padding-right: 0.5rem;
+  padding-top: 0.2rem;
+  color: #141414;
+}
+
 .bbc-article-content h2 {
   font-family: Georgia, Cambria, "Times New Roman", Times, serif;
   font-weight: 700;
