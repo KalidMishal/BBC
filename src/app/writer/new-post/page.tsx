@@ -1249,8 +1249,14 @@ function WriterNewPostContent() {
 
     if (action === 'SIZE_S') {
       fig.style.width = '250px';
+      if (!fig.style.float || fig.style.float === 'none') {
+        fig.style.margin = '20px auto';
+      }
     } else if (action === 'SIZE_M') {
       fig.style.width = '450px';
+      if (!fig.style.float || fig.style.float === 'none') {
+        fig.style.margin = '20px auto';
+      }
     } else if (action === 'SIZE_FULL') {
       fig.style.width = '100%';
     } else if (action === 'ALIGN_LEFT') {
@@ -3106,9 +3112,9 @@ function WriterNewPostContent() {
                           <span
                             key={tag}
                             onClick={() => removeTag(tag)}
-                            className="bg-blue-50 text-blue-700 text-xs font-bold px-2 py-1 rounded cursor-pointer hover:bg-blue-100 transition-colors flex items-center gap-1"
+                            className="bg-blue-50 text-blue-700 text-xs font-bold px-2 py-1 rounded cursor-pointer hover:bg-blue-100 transition-colors flex items-center gap-1 max-w-full overflow-hidden"
                           >
-                            {tag}
+                            <span className="truncate">{tag}</span>
                             <svg
                               width="11"
                               height="11"
@@ -3116,6 +3122,7 @@ function WriterNewPostContent() {
                               fill="none"
                               stroke="currentColor"
                               strokeWidth="2.5"
+                              className="shrink-0"
                             >
                               <line x1="18" y1="6" x2="6" y2="18" />
                               <line x1="6" y1="6" x2="18" y2="18" />
