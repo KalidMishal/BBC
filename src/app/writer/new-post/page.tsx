@@ -221,6 +221,7 @@ function WriterNewPostContent() {
   const historyIndexRef = useRef<number>(0);
 
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
+  const [isEditingVideo, setIsEditingVideo] = useState(false);
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [videoThumbInput, setVideoThumbInput] = useState('');
   const [videoCaptionInput, setVideoCaptionInput] = useState('');
@@ -270,6 +271,8 @@ function WriterNewPostContent() {
   }, []);
 
   const handleInsertVideo = useCallback(() => {
+    setIsEditingVideo(false);
+    editingFigureRef.current = null;
     setVideoUrlInput('');
     setVideoThumbInput('');
     setVideoCaptionInput('');
@@ -1327,6 +1330,7 @@ function WriterNewPostContent() {
         setVideoUrlInput(currentSrc);
         setVideoThumbInput(detectVideoThumbnail(currentSrc));
         setVideoCaptionInput(capEl?.innerText || '');
+        setIsEditingVideo(true);
         setIsVideoModalOpen(true);
         return;
       }
@@ -3791,7 +3795,7 @@ function WriterNewPostContent() {
                   <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
                 </svg>
                 <h3 className="text-sm font-bold uppercase tracking-wider">
-                  INSERT ARTICLE VIDEO
+                  {isEditingVideo ? 'UPDATE ARTICLE VIDEO' : 'INSERT ARTICLE VIDEO'}
                 </h3>
               </div>
               <button
@@ -3944,7 +3948,7 @@ function WriterNewPostContent() {
                 onClick={handleConfirmInsertVideo}
                 className="px-6 py-2.5 bg-[#e3120b] hover:bg-[#c00f09] text-white rounded text-xs font-bold uppercase tracking-wider cursor-pointer"
               >
-                INSERT VIDEO
+                {isEditingVideo ? 'UPDATE VIDEO' : 'INSERT VIDEO'}
               </button>
             </div>
           </div>
