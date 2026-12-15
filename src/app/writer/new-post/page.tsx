@@ -161,6 +161,7 @@ function WriterNewPostContent() {
   const [metaDescription, setMetaDescription] = useState('');
   const [editedCardSummary, setEditedCardSummary] = useState(false);
   const [editedFocusKeyword, setEditedFocusKeyword] = useState(false);
+  const [editedTags, setEditedTags] = useState(false);
   const [editedMetaDescription, setEditedMetaDescription] = useState(false);
 
   // UI & Studio State
@@ -499,7 +500,7 @@ function WriterNewPostContent() {
       const stopWords = new Set([
         'the','and','for','with','that','this','from','into','your','have','has','was','were','are','will','would','could','should','about','after','before','over','under','between','through','during','without','within','against','among','their','there','these','those','what','when','where','which','while','who','whom','whose','why','how','all','any','both','each','more','most','other','some','such','than','too','very','just','only','also','been','being','they','them','then','here','said','says'
       ]);
-      const combined = `${title} ${subtitle} ${text} ${mainCategory}`.toLowerCase();
+      const combined = `${mainCategory} ${selectedSubCats.join(' ')} ${title} ${subtitle} ${text}`.toLowerCase();
       const rawWords = combined.match(/[a-z0-9]{3,}/g) || [];
       const freq = new Map<string, number>();
       for (const w of rawWords) {
@@ -507,11 +508,15 @@ function WriterNewPostContent() {
           freq.set(w, (freq.get(w) || 0) + 1);
         }
       }
-      const autoTags = Array.from(freq.entries())
+      const priorityTags = [mainCategory, ...selectedSubCats]
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean);
+      const keywordTags = Array.from(freq.entries())
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 15)
-        .map(([w]) => w.toUpperCase());
-      if (autoTags.length > 0 && (force || tags.length <= 1)) {
+        .map(([w]) => w.toUpperCase())
+        .filter((t) => !priorityTags.includes(t));
+      const autoTags = Array.from(new Set([...priorityTags, ...keywordTags])).slice(0, 15);
+      if (autoTags.length > 0 && (force || !editedTags)) {
         setTags(autoTags);
       } else {
         if (!editedCardSummary && snippet) setCardSummary(snippet);
@@ -523,6 +528,9 @@ function WriterNewPostContent() {
     [
       title,
       subtitle,
+      mainCategory,
+      selectedSubCats,
+      editedTags,
       editedCardSummary,
       editedMetaDescription,
       editedFocusKeyword,
