@@ -1191,15 +1191,20 @@ function WriterNewPostContent() {
       const sel = window.getSelection();
       if (sel && !sel.isCollapsed && sel.rangeCount > 0) {
         const range = sel.getRangeAt(0);
-        const startP =
+        const startBlock =
           range.startContainer.nodeType === Node.ELEMENT_NODE
-            ? (range.startContainer as HTMLElement).closest('p')
-            : range.startContainer.parentElement?.closest('p');
-        if (startP && range.cloneContents().querySelector('figure')) {
+            ? (range.startContainer as HTMLElement).closest('p, div')
+            : range.startContainer.parentElement?.closest('p, div');
+        if (
+          startBlock &&
+          startBlock !== editorRef.current &&
+          !startBlock.closest('figure') &&
+          range.cloneContents().querySelector('figure')
+        ) {
           e.preventDefault();
-          startP.innerHTML = '<br>';
+          startBlock.innerHTML = '<br>';
           const r = document.createRange();
-          r.setStart(startP, 0);
+          r.setStart(startBlock, 0);
           r.collapse(true);
           sel.removeAllRanges();
           sel.addRange(r);
