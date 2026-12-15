@@ -1160,6 +1160,33 @@ function WriterNewPostContent() {
   };
 
   const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && editorRef.current) {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        const currentP =
+          range.startContainer.nodeType === Node.ELEMENT_NODE
+            ? (range.startContainer as HTMLElement).closest('p')
+            : range.startContainer.parentElement?.closest('p');
+        if (currentP && currentP.parentElement === editorRef.current) {
+          e.preventDefault();
+          const newP = document.createElement('p');
+          newP.textContent = '\u200B';
+          currentP.parentElement.insertBefore(newP, currentP.nextSibling);
+          const r = document.createRange();
+          if (newP.firstChild) {
+            r.setStart(newP.firstChild, 1);
+          } else {
+            r.setStart(newP, 0);
+          }
+          r.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(r);
+          pushHistorySnapshot(editorRef.current.innerHTML);
+          return;
+        }
+      }
+    }
     if ((e.key === 'Backspace' || e.key === 'Delete') && editorRef.current) {
       const sel = window.getSelection();
       if (sel && !sel.isCollapsed && sel.rangeCount > 0) {
