@@ -47,6 +47,8 @@ export default function LeadershipTab() {
   const [sectionError, setSectionError] = useState('');
   const [editingSectionId, setEditingSectionId] = useState<number | null>(null);
   const [editingSectionName, setEditingSectionName] = useState('');
+  const [draggedSectionIdx, setDraggedSectionIdx] = useState<number | null>(null);
+  const [draggedMemberId, setDraggedMemberId] = useState<number | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -249,6 +251,34 @@ export default function LeadershipTab() {
     }
   };
 
+  const persistSectionOrder = async (nextSections: LeadershipSection[]) => {
+    setSections(nextSections);
+    try {
+      await fetch(`${API_BASE_URL}/admin/leadership/sections/reorder`, {
+        method: 'PUT',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ orderedIds: nextSections.map((s) => s.id) }),
+      });
+      showToast('Section order updated.');
+    } catch {
+      // ignore
+    }
+  };
+
+  const persistMemberOrder = async (nextMembers: LeadershipMember[]) => {
+    setMembers(nextMembers);
+    try {
+      await fetch(`${API_BASE_URL}/admin/leadership/members/reorder`, {
+        method: 'PUT',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ orderedIds: nextMembers.map((m) => m.id) }),
+      });
+      showToast('Member order updated.');
+    } catch {
+      // ignore
+    }
+  };
+
   return (
     <>
       {toast && (
@@ -308,34 +338,21 @@ export default function LeadershipTab() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                    Leadership Section *
-                  </label>
-                  <select
-                    value={memberSection}
-                    onChange={(e) => setMemberSection(e.target.value)}
-                    className="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:border-black"
-                  >
-                    {sections.map((s) => (
-                      <option key={s.id} value={s.slug}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                    Display Order
-                  </label>
-                  <input
-                    type="number"
-                    value={memberOrder}
-                    onChange={(e) => setMemberOrder(Number(e.target.value))}
-                    className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-black"
-                  />
-                </div>
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                  Leadership Section *
+                </label>
+                <select
+                  value={memberSection}
+                  onChange={(e) => setMemberSection(e.target.value)}
+                  className="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:border-black"
+                >
+                  {sections.map((s) => (
+                    <option key={s.id} value={s.slug}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>
@@ -437,10 +454,22 @@ export default function LeadershipTab() {
               </form>
 
               <div className="divide-y divide-gray-200 border border-gray-200 rounded-lg max-h-[300px] overflow-y-auto">
-                {sections.map((sec) => (
+                {sections.map((sec, idx) => (
                   <div
                     key={sec.id}
-                    className="px-4 py-3 flex items-center justify-between gap-2 bg-white"
+                    draggable={editingSectionId !== sec.id}
+                    onDragStart={() => setDraggedSectionIdx(idx)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (draggedSectionIdx === null || draggedSectionIdx === idx) return;
+                      const next = [...sections];
+                      const [moved] = next.splice(draggedSectionIdx, 1);
+                      next.splice(idx, 0, moved);
+                      setDraggedSectionIdx(null);
+                      persistSectionOrder(next);
+                    }}
+                    onDragEnd={() => setDraggedSectionIdx(null)}
+                    className="px-4 py-3 flex items-center justify-between gap-2 bg-white cursor-grab active:cursor-grabbing"
                   >
                     {editingSectionId === sec.id ? (
                       <div className="flex-1 flex items-center gap-2">
@@ -574,15 +603,33 @@ export default function LeadershipTab() {
                   <th className="py-3 px-4">Member</th>
                   <th className="py-3 px-4">Position</th>
                   <th className="py-3 px-4">Section</th>
-                  <th className="py-3 px-4">Order</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 text-sm">
                 {filteredMembers.map((m) => (
-                  <tr key={m.id} className="hover:bg-gray-50/60">
+                  <tr
+                    key={m.id}
+                    draggable
+                    onDragStart={() => setDraggedMemberId(m.id)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (draggedMemberId === null || draggedMemberId === m.id) return;
+                      const fromIdx = members.findIndex((x) => x.id === draggedMemberId);
+                      const toIdx = members.findIndex((x) => x.id === m.id);
+                      if (fromIdx === -1 || toIdx === -1) return;
+                      const next = [...members];
+                      const [moved] = next.splice(fromIdx, 1);
+                      next.splice(toIdx, 0, moved);
+                      setDraggedMemberId(null);
+                      persistMemberOrder(next);
+                    }}
+                    onDragEnd={() => setDraggedMemberId(null)}
+                    className="hover:bg-gray-50/60 cursor-grab active:cursor-grabbing"
+                  >
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
+                        <span className="text-gray-400 select-none text-xs" title="Drag to reorder">⋮⋮</span>
                         <div className="w-10 h-10 rounded-full overflow-hidden bg-[#18256d] text-white flex items-center justify-center font-bold text-sm shrink-0">
                           {m.image_url ? (
                             <img
@@ -602,9 +649,6 @@ export default function LeadershipTab() {
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-[#18256d] border border-blue-200">
                         {getSectionName(m.section)}
                       </span>
-                    </td>
-                    <td className="py-3 px-4 text-xs text-neutral-500">
-                      {m.display_order}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
                       <button
