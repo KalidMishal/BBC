@@ -2944,6 +2944,17 @@ function WriterNewPostContent() {
                     }}
                     onMouseUp={checkFormats}
                     onFocus={checkFormats}
+                    onPaste={(e) => {
+                      const plain = e.clipboardData?.getData('text/plain');
+                      if (plain !== undefined) {
+                        e.preventDefault();
+                        const cleaned = plain.replace(/\u200B/g, '').replace(/\r?\n+$/, '');
+                        document.execCommand('insertText', false, cleaned);
+                        if (editorRef.current) {
+                          pushHistorySnapshot(editorRef.current.innerHTML);
+                        }
+                      }
+                    }}
                     onInput={() => {
                       if (editorRef.current) {
                         const walker = document.createTreeWalker(
@@ -2953,23 +2964,30 @@ function WriterNewPostContent() {
                         let firstText = walker.nextNode() as Text | null;
                         while (
                           firstText &&
-                          (!firstText.nodeValue?.trim() ||
+                          (!firstText.nodeValue?.replace(/\u200B/g, '').trim() ||
                             Boolean(firstText.parentElement?.closest('figcaption')))
                         ) {
                           firstText = walker.nextNode() as Text | null;
                         }
                         if (firstText && firstText.nodeValue) {
-                          const val = firstText.nodeValue;
+                          const hadZwsp = firstText.nodeValue.includes('\u200B');
+                          const val = firstText.nodeValue.replace(/\u200B/g, '');
                           const idx = val.search(/[a-zA-Z]/);
-                          if (idx !== -1 && /[a-z]/.test(val[idx])) {
+                          const needsCap = idx !== -1 && /[a-z]/.test(val[idx]);
+                          if (hadZwsp || needsCap) {
                             const sel = window.getSelection();
                             const offset = sel && sel.anchorNode === firstText ? sel.anchorOffset : null;
-                            firstText.nodeValue =
-                              val.slice(0, idx) + val[idx].toUpperCase() + val.slice(idx + 1);
+                            firstText.nodeValue = needsCap
+                              ? val.slice(0, idx) + val[idx].toUpperCase() + val.slice(idx + 1)
+                              : val;
                             if (offset !== null && sel) {
                               try {
                                 const r = document.createRange();
-                                r.setStart(firstText, offset);
+                                const newOffset = Math.max(
+                                  0,
+                                  Math.min(firstText.nodeValue.length, hadZwsp ? offset - 1 : offset)
+                                );
+                                r.setStart(firstText, newOffset);
                                 r.collapse(true);
                                 sel.removeAllRanges();
                                 sel.addRange(r);
