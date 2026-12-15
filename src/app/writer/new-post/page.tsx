@@ -1314,11 +1314,17 @@ function WriterNewPostContent() {
       }
       const nextP = fig.nextElementSibling as HTMLElement | null;
       if (nextP && editorRef.current) {
+        if (!nextP.textContent) {
+          nextP.textContent = '\u200B';
+        }
         editorRef.current.focus();
         const sel = window.getSelection();
-        if (sel) {
+        if (sel && nextP.firstChild) {
           const range = document.createRange();
-          range.setStart(nextP, 0);
+          const len = nextP.firstChild.nodeType === Node.TEXT_NODE
+            ? (nextP.firstChild.textContent?.length ?? 0)
+            : 0;
+          range.setStart(nextP.firstChild, len);
           range.collapse(true);
           sel.removeAllRanges();
           sel.addRange(range);
@@ -1360,11 +1366,17 @@ function WriterNewPostContent() {
       }
       const nextP = fig.nextElementSibling as HTMLElement | null;
       if (nextP && editorRef.current) {
+        if (!nextP.textContent) {
+          nextP.textContent = '\u200B';
+        }
         editorRef.current.focus();
         const sel = window.getSelection();
-        if (sel) {
+        if (sel && nextP.firstChild) {
           const range = document.createRange();
-          range.setStart(nextP, 0);
+          const len = nextP.firstChild.nodeType === Node.TEXT_NODE
+            ? (nextP.firstChild.textContent?.length ?? 0)
+            : 0;
+          range.setStart(nextP.firstChild, len);
           range.collapse(true);
           sel.removeAllRanges();
           sel.addRange(range);
