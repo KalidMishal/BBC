@@ -297,8 +297,8 @@ function WriterNewPostContent() {
       embedHtml = `<video src="${url}" controls style="width:100%;border-radius:6px;display:block;"></video>`;
     }
     const captionHtml = caption
-      ? `<figcaption style="font-size:13px;color:#767676;margin-top:8px;font-family:serif;font-style:italic;">${caption}</figcaption>`
-      : '';
+      ? `<figcaption contenteditable="false" style="font-size:13px;color:#767676;margin-top:8px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;font-family:serif;font-style:italic;user-select:none;">${caption}</figcaption>`
+      : `<div contenteditable="false" style="border-bottom:1px solid #e5e7eb;margin-top:8px;"></div>`;
     const html = `<figure draggable="true" style="margin:20px 0;width:100%;cursor:grab;">${embedHtml}${captionHtml}</figure><p><br></p>`;
 
     if (videoThumbInput.trim() && !coverImageUrl) {
@@ -1277,6 +1277,18 @@ function WriterNewPostContent() {
         p.innerHTML = '<br>';
         fig.parentNode?.insertBefore(p, fig.nextSibling);
       }
+      const nextP = fig.nextElementSibling as HTMLElement | null;
+      if (nextP && editorRef.current) {
+        editorRef.current.focus();
+        const sel = window.getSelection();
+        if (sel) {
+          const range = document.createRange();
+          range.setStart(nextP, 0);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      }
     } else if (action === 'ALIGN_CENTER') {
       if (
         fig.parentElement &&
@@ -1307,6 +1319,18 @@ function WriterNewPostContent() {
         const p = document.createElement('p');
         p.innerHTML = '<br>';
         fig.parentNode?.insertBefore(p, fig.nextSibling);
+      }
+      const nextP = fig.nextElementSibling as HTMLElement | null;
+      if (nextP && editorRef.current) {
+        editorRef.current.focus();
+        const sel = window.getSelection();
+        if (sel) {
+          const range = document.createRange();
+          range.setStart(nextP, 0);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
       }
     } else if (action === 'MOVE_UP') {
       let block: HTMLElement = fig;
