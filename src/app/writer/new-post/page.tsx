@@ -1149,6 +1149,27 @@ function WriterNewPostContent() {
   };
 
   const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((e.key === 'Backspace' || e.key === 'Delete') && editorRef.current) {
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        const startP =
+          range.startContainer.nodeType === Node.ELEMENT_NODE
+            ? (range.startContainer as HTMLElement).closest('p')
+            : range.startContainer.parentElement?.closest('p');
+        if (startP && range.cloneContents().querySelector('figure')) {
+          e.preventDefault();
+          startP.innerHTML = '<br>';
+          const r = document.createRange();
+          r.setStart(startP, 0);
+          r.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(r);
+          pushHistorySnapshot(editorRef.current.innerHTML);
+          return;
+        }
+      }
+    }
     if (slashMenuOpen && filteredSlashPlugins.length > 0) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
