@@ -528,8 +528,9 @@ function WriterNewPostContent() {
     }
     if (editorRef.current) {
       const hasText = editorRef.current.innerText.trim().length > 0;
-      const hasImgs = editorRef.current.querySelectorAll('img').length > 0;
-      setIsEditorEmpty(!hasText && !hasImgs);
+      const hasMedia =
+        editorRef.current.querySelectorAll('img, iframe, video').length > 0;
+      setIsEditorEmpty(!hasText && !hasMedia);
       if (!hasSeparateManualCoverRef.current) {
         const firstImg = editorRef.current.querySelector('img');
         setCoverImageUrl(firstImg ? firstImg.getAttribute('src') || firstImg.src : '');
@@ -607,7 +608,7 @@ function WriterNewPostContent() {
         );
         setSelectedSubCats(subs.slice(0, 5));
 
-        setTags(parseStringArray(post.tags).slice(0, 8));
+        setTags(parseStringArray(post.tags).slice(0, 15));
         const loadedCard =
           post.cardSummary || post.card_summary || post.summary || '';
         const loadedKw = post.focusKeyword || post.focus_keyword || '';
@@ -1675,7 +1676,7 @@ function WriterNewPostContent() {
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
       const newTag = tagInput.trim().replace(/,$/, '').toUpperCase();
-      if (newTag && !tags.includes(newTag) && tags.length < 8) {
+      if (newTag && !tags.includes(newTag) && tags.length < 15) {
         setTags([...tags, newTag]);
         setTagInput('');
       }
@@ -1786,20 +1787,24 @@ function WriterNewPostContent() {
     const effectiveCover =
       coverImageUrl.trim() || extractFirstImageSrc(cleanHtml);
 
+    const hasMedia = Boolean(
+      editorRef.current?.querySelector('img, iframe, video')
+    );
+
     if (!title.trim()) {
       showToast('Please enter a headline before submitting for review.', 'error');
       return;
     }
-    if (!plainText) {
+    if (!plainText && !hasMedia) {
       showToast(
-        'Please write article content before submitting for review.',
+        'Please write article content or insert media before submitting for review.',
         'error'
       );
       return;
     }
-    if (!effectiveCover) {
+    if (!effectiveCover && !hasMedia) {
       showToast(
-        'Every article must contain at least one image before submitting for review.',
+        'Every article must contain at least one image or video before submitting for review.',
         'error'
       );
       return;
@@ -3015,12 +3020,12 @@ function WriterNewPostContent() {
                             tags.length === 0 ? 'Add more tags...' : ''
                           }
                           className="flex-1 min-w-[120px] text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none bg-transparent py-0.5 px-1"
-                          disabled={tags.length >= 8}
+                          disabled={tags.length >= 15}
                         />
                       </div>
                       <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest leading-relaxed">
                         Press enter or comma to add • Click tag to remove •{' '}
-                        {tags.length} tags (max 8)
+                        {tags.length} tags (max 15)
                       </p>
                     </div>
 
