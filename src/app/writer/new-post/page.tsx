@@ -302,8 +302,13 @@ function WriterNewPostContent() {
       setCoverImageUrl(videoThumbInput.trim());
     }
 
-    editorRef.current.focus();
-    document.execCommand('insertHTML', false, html);
+    if (editingFigureRef.current) {
+      editingFigureRef.current.innerHTML = `${embedHtml}${captionHtml}`;
+      editingFigureRef.current = null;
+    } else {
+      editorRef.current.focus();
+      document.execCommand('insertHTML', false, html);
+    }
     pushHistorySnapshot(editorRef.current.innerHTML);
     setIsVideoModalOpen(false);
   }, [videoUrlInput, videoThumbInput, videoCaptionInput, coverImageUrl, pushHistorySnapshot]);
@@ -1313,7 +1318,18 @@ function WriterNewPostContent() {
         }
       }
 
-      if (!img) return;
+      if (!img) {
+        editingFigureRef.current = fig;
+        const iframe = fig.querySelector('iframe');
+        const video = fig.querySelector('video');
+        const currentSrc = iframe?.getAttribute('src') || video?.getAttribute('src') || '';
+        const capEl = fig.querySelector('figcaption');
+        setVideoUrlInput(currentSrc);
+        setVideoThumbInput(detectVideoThumbnail(currentSrc));
+        setVideoCaptionInput(capEl?.innerText || '');
+        setIsVideoModalOpen(true);
+        return;
+      }
       setModalImageUrl(img.src || '');
       setImageFileName('');
       setUploadedCloudSuccessMsg('');
