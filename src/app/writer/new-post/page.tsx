@@ -2819,7 +2819,7 @@ function WriterNewPostContent() {
                       checkFormats();
                       detectSlashCommand();
                     }}
-                    className="bbc-article-content w-full min-h-[430px] text-[18px] leading-[1.7] font-serif text-gray-800 pt-1 pb-6 focus:ring-0 outline-none bg-transparent transition-colors break-words [&_a]:text-[#e3120b] [&_a]:underline [&_a]:font-bold [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ml-6 [&_ol]:ml-6 [&_li]:mb-1.5 [&_blockquote]:border-l-4 [&_blockquote]:border-[#e3120b] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4 [&_blockquote]:text-gray-600 [&_blockquote]:bg-gray-50 [&_blockquote]:py-3 [&_blockquote]:pr-4 [&_blockquote]:flow-root [&_pre]:bg-gray-100 [&_pre]:p-4 [&_pre]:rounded [&_pre]:my-4 [&_pre]:whitespace-pre-wrap [&_pre]:flow-root"
+                    className="bbc-article-content writer-editor-surface w-full min-h-[430px] text-[18px] leading-[1.7] font-serif text-gray-800 pt-1 pb-6 focus:ring-0 outline-none bg-transparent transition-colors break-words [&_a]:text-[#e3120b] [&_a]:underline [&_a]:font-bold [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ml-6 [&_ol]:ml-6 [&_li]:mb-1.5 [&_blockquote]:border-l-4 [&_blockquote]:border-[#e3120b] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4 [&_blockquote]:text-gray-600 [&_blockquote]:bg-gray-50 [&_blockquote]:py-3 [&_blockquote]:pr-4 [&_blockquote]:flow-root [&_pre]:bg-gray-100 [&_pre]:p-4 [&_pre]:rounded [&_pre]:my-4 [&_pre]:whitespace-pre-wrap [&_pre]:flow-root"
                   />
                 </div>
 

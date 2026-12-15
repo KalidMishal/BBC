@@ -91,6 +91,11 @@ body {
   clear: both;
 }
 
+.writer-editor-surface iframe,
+.writer-editor-surface video {
+  pointer-events: none;
+}
+
 .bbc-article-content p {
   margin-bottom: 1.25rem;
 }
