@@ -1266,6 +1266,11 @@ function WriterNewPostContent() {
       fig.style.float = 'left';
       fig.style.margin = '0 20px 20px 0';
       fig.style.whiteSpace = 'normal';
+      if (!fig.nextElementSibling || fig.nextElementSibling.tagName !== 'P') {
+        const p = document.createElement('p');
+        p.innerHTML = '<br>';
+        fig.parentNode?.insertBefore(p, fig.nextSibling);
+      }
     } else if (action === 'ALIGN_CENTER') {
       if (
         fig.parentElement &&
@@ -1292,6 +1297,11 @@ function WriterNewPostContent() {
       fig.style.float = 'right';
       fig.style.margin = '0 0 20px 20px';
       fig.style.whiteSpace = 'normal';
+      if (!fig.nextElementSibling || fig.nextElementSibling.tagName !== 'P') {
+        const p = document.createElement('p');
+        p.innerHTML = '<br>';
+        fig.parentNode?.insertBefore(p, fig.nextSibling);
+      }
     } else if (action === 'MOVE_UP') {
       let block: HTMLElement = fig;
       while (block.parentElement && block.parentElement !== editorRef.current) {
