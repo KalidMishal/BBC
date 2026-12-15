@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import ArticleSidebarAds from '../../../components/ArticleSidebarAds';
 import AuthorProfile from '../../../components/AuthorProfile';
 import { SkeletonPage, Spinner } from '../../../components/Skeletons';
+import { analyzeArticleSeo } from '../../../lib/seoAnalysis';
 import { API_BASE_URL, resolveMediaUrl } from '../../../lib/api';
 import {
   authHeaders,
@@ -2129,18 +2130,6 @@ function WriterNewPostContent() {
 
                 <button
                   type="button"
-                  onClick={handleInsertVideo}
-                  title="Insert Video"
-                  className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-200/50 rounded transition-colors cursor-pointer shrink-0"
-                >
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polygon points="23 7 16 12 23 17 23 7" />
-                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-                  </svg>
-                </button>
-
-                <button
-                  type="button"
                   onMouseDown={(e) => {
                     e.preventDefault();
                     saveRangeNow();
@@ -2319,6 +2308,18 @@ function WriterNewPostContent() {
                   </svg>
                   <span>Insert Image</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={handleInsertVideo}
+                  title="Insert Video"
+                  className="ml-1.5 px-3 py-1.5 border border-gray-200 bg-white hover:bg-gray-50 text-[#1a65d6] font-bold text-[11px] uppercase tracking-wider rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="23 7 16 12 23 17 23 7" />
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                  </svg>
+                  <span>Insert Video</span>
+                </button>
               </div>
 
               {/* Editor Writing Surface */}
@@ -2326,20 +2327,33 @@ function WriterNewPostContent() {
                 <div className="mb-4">
                   <textarea
                     ref={titleRef}
-                    placeholder="Add Title..."
+                    placeholder="Add Title (3–12 words)..."
                     rows={1}
-                    maxLength={120}
                     value={title}
                     onChange={(e) => {
-                      setTitle(e.target.value.slice(0, 120));
+                      setTitle(e.target.value);
                       e.target.style.height = 'auto';
                       e.target.style.height = `${e.target.scrollHeight}px`;
                     }}
                     className="w-full text-3xl sm:text-4xl font-serif font-bold text-[#131a26] placeholder:text-gray-300 border-none outline-none focus:ring-0 mb-1 bg-transparent resize-none overflow-hidden"
                   />
-                  <div className="text-[11px] font-mono text-gray-400 text-right">
-                    {title.length} / 120
-                  </div>
+                  {(() => {
+                    const wordCount = title.trim()
+                      ? title.trim().split(/\s+/).length
+                      : 0;
+                    const isValid = wordCount >= 3 && wordCount <= 12;
+                    return (
+                      <div
+                        className={`text-[11px] font-mono ${
+                          wordCount > 0 && !isValid
+                            ? 'text-red-600 font-semibold'
+                            : 'text-gray-400'
+                        }`}
+                      >
+                        {wordCount} / 12 words · Must be 3–12 words
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <textarea
@@ -3031,52 +3045,64 @@ function WriterNewPostContent() {
                         placeholder="e.g. Global Trade"
                         className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-[#1a65d6]"
                       />
-                      {focusKeyword && (
-                        <div className="mt-2 space-y-1">
-                          <div
-                            className={`flex items-center gap-1.5 text-[10px] font-bold ${
-                              title
-                                .toLowerCase()
-                                .includes(focusKeyword.toLowerCase())
-                                ? 'text-green-600'
-                                : 'text-gray-400'
-                            }`}
-                          >
-                            <svg
-                              width="12"
-                              height="12"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.5"
-                            >
-                              <path d="M20 6L9 17l-5-5" />
-                            </svg>
-                            The title includes the focus keyword.
+
+                      {(() => {
+                        const analysis = analyzeArticleSeo({
+                          title,
+                          subtitle,
+                          metaDescription,
+                          focusKeyword,
+                          bodyHtml: editorRef.current?.innerHTML || '',
+                          slugOverride: slugPreview(title),
+                        });
+                        return (
+                          <div className="mt-4 border border-gray-200 rounded-xl p-4 bg-white">
+                            <div className="flex items-center justify-between gap-2 mb-2.5">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-700 leading-tight">
+                                SEO SCORE &amp; KEYWORD ANALYSIS
+                              </span>
+                              <span
+                                className={`px-2.5 py-1 rounded text-[11px] font-bold border ${
+                                  analysis.score >= 70
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : analysis.score >= 40
+                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                    : 'bg-red-50 text-red-600 border-red-200'
+                                }`}
+                              >
+                                {analysis.score}/100 • {analysis.rating}
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden mb-3.5">
+                              <div
+                                className={`h-full transition-all duration-300 ${
+                                  analysis.score >= 70
+                                    ? 'bg-emerald-500'
+                                    : analysis.score >= 40
+                                    ? 'bg-amber-500'
+                                    : 'bg-red-500'
+                                }`}
+                                style={{ width: `${Math.max(4, analysis.score)}%` }}
+                              />
+                            </div>
+                            <ul className="space-y-2">
+                              {analysis.checks.map((chk) => (
+                                <li
+                                  key={chk.id}
+                                  className={`flex items-start gap-2 text-[11px] leading-snug ${
+                                    chk.passed ? 'text-emerald-700 font-medium' : 'text-gray-500'
+                                  }`}
+                                >
+                                  <span className="mt-0.5 shrink-0">
+                                    {chk.passed ? '✓' : 'ⓘ'}
+                                  </span>
+                                  <span>{chk.label}</span>
+                                </li>
+                              ))}
+                            </ul>
                           </div>
-                          <div
-                            className={`flex items-center gap-1.5 text-[10px] font-bold ${
-                              metaDescription
-                                .toLowerCase()
-                                .includes(focusKeyword.toLowerCase())
-                                ? 'text-green-600'
-                                : 'text-gray-400'
-                            }`}
-                          >
-                            <svg
-                              width="12"
-                              height="12"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.5"
-                            >
-                              <path d="M20 6L9 17l-5-5" />
-                            </svg>
-                            The meta description includes the focus keyword.
-                          </div>
-                        </div>
-                      )}
+                        );
+                      })()}
                     </div>
 
                     <div>
