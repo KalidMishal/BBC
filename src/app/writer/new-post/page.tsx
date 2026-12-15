@@ -296,7 +296,7 @@ function WriterNewPostContent() {
     const captionHtml = caption
       ? `<figcaption style="font-size:13px;color:#767676;margin-top:8px;font-family:serif;font-style:italic;">${caption}</figcaption>`
       : '';
-    const html = `<figure style="margin:20px 0;width:100%;">${embedHtml}${captionHtml}</figure><p><br></p>`;
+    const html = `<figure draggable="true" style="margin:20px 0;width:100%;cursor:grab;">${embedHtml}${captionHtml}</figure><p><br></p>`;
 
     if (videoThumbInput.trim() && !coverImageUrl) {
       setCoverImageUrl(videoThumbInput.trim());
@@ -2705,6 +2705,15 @@ function WriterNewPostContent() {
                       e.preventDefault();
                       if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
                       const editor = editorRef.current;
+                      const editorRect = editor.getBoundingClientRect();
+                      const relX = e.clientX - editorRect.left;
+                      const align =
+                        relX < editorRect.width * 0.33
+                          ? 'left'
+                          : relX > editorRect.width * 0.67
+                          ? 'right'
+                          : 'center';
+
                       let indicator = editor.querySelector('[data-drop-indicator]') as HTMLElement | null;
                       if (!indicator) {
                         indicator = document.createElement('div');
@@ -2715,6 +2724,10 @@ function WriterNewPostContent() {
                         indicator.style.margin = '8px 0';
                         indicator.style.pointerEvents = 'none';
                       }
+                      indicator.setAttribute('data-align', align);
+                      indicator.style.width = align === 'center' ? '100%' : '45%';
+                      indicator.style.marginLeft = align === 'right' ? 'auto' : '0';
+                      indicator.style.marginRight = align === 'left' ? 'auto' : '0';
                       const children = Array.from(editor.children).filter(
                         (c) => c !== indicator && c !== draggedFigureRef.current
                       );
@@ -2735,8 +2748,28 @@ function WriterNewPostContent() {
                       const editor = editorRef.current;
                       const figure = draggedFigureRef.current;
                       const indicator = editor.querySelector('[data-drop-indicator]');
+                      const dropAlign = indicator?.getAttribute('data-align') || 'center';
                       figure.style.opacity = '1';
                       figure.style.cursor = 'grab';
+                      if (dropAlign === 'left') {
+                        figure.style.float = 'left';
+                        figure.style.clear = 'none';
+                        figure.style.margin = '0 20px 16px 0';
+                        if (!figure.style.width || figure.style.width === '100%') {
+                          figure.style.width = '45%';
+                        }
+                      } else if (dropAlign === 'right') {
+                        figure.style.float = 'right';
+                        figure.style.clear = 'none';
+                        figure.style.margin = '0 0 16px 20px';
+                        if (!figure.style.width || figure.style.width === '100%') {
+                          figure.style.width = '45%';
+                        }
+                      } else {
+                        figure.style.float = 'none';
+                        figure.style.clear = 'both';
+                        figure.style.margin = '20px auto';
+                      }
                       if (indicator && indicator.parentNode === editor) {
                         editor.insertBefore(figure, indicator);
                         indicator.remove();
@@ -3770,17 +3803,63 @@ function WriterNewPostContent() {
               />
             </div>
 
+            {videoUrlInput.trim() && (() => {
+              const u = videoUrlInput.trim();
+              const yt = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+              const vm = u.match(/vimeo\.com\/(\d+)/);
+              const dm = u.match(/dailymotion\.com\/video\/([A-Za-z0-9]+)/);
+              return (
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">
+                    PREVIEW
+                  </label>
+                  <div className="relative aspect-video w-full rounded overflow-hidden bg-black border border-gray-200">
+                    {yt ? (
+                      <iframe
+                        src={`https://www.youtube.com/embed/${yt[1]}`}
+                        className="w-full h-full border-0"
+                        allowFullScreen
+                      />
+                    ) : vm ? (
+                      <iframe
+                        src={`https://player.vimeo.com/video/${vm[1]}`}
+                        className="w-full h-full border-0"
+                        allowFullScreen
+                      />
+                    ) : dm ? (
+                      <iframe
+                        src={`https://www.dailymotion.com/embed/video/${dm[1]}`}
+                        className="w-full h-full border-0"
+                        allowFullScreen
+                      />
+                    ) : (
+                      <video src={u} controls className="w-full h-full object-contain" />
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
             <div>
               <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">
                 VIDEO THUMBNAIL IMAGE (FOR CARDS &amp; DASHBOARD)
               </label>
-              <input
-                type="url"
-                value={videoThumbInput}
-                onChange={(e) => setVideoThumbInput(e.target.value)}
-                placeholder="Auto-detected for YouTube/Dailymotion or paste URL..."
-                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#1a65d6] mb-2"
-              />
+              <div className="flex items-center gap-2 mb-2">
+                <input
+                  type="url"
+                  value={videoThumbInput}
+                  onChange={(e) => setVideoThumbInput(e.target.value)}
+                  placeholder="Auto-detected for YouTube/Dailymotion or paste URL..."
+                  className="flex-1 border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#1a65d6]"
+                />
+                {videoThumbInput.trim() && (
+                  <img
+                    src={videoThumbInput.trim()}
+                    alt="Video thumbnail"
+                    className="w-14 h-10 object-cover rounded border border-gray-200 shrink-0"
+                  />
+                )}
+              </div>
               <input
                 ref={videoThumbFileRef}
                 type="file"
