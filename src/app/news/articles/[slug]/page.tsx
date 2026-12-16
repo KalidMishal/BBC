@@ -513,7 +513,7 @@ export default function ArticleDetailPage() {
           </div>
 
           {/* Right Sidebar Ad Area */}
-          <ArticleSidebarAds />
+          <ArticleSidebarAds slotId="article-banner-1" />
         </div>
       </article>
 

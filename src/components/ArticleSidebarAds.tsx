@@ -1,7 +1,17 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { API_BASE_URL, resolveMediaUrl } from '../lib/api';
+
+interface ActiveSidebarAd {
+  slot_id: string;
+  image_url: string;
+  target_type: 'external' | 'internal';
+  target_url?: string | null;
+  internal_article_slug?: string | null;
+}
 
 const SIDEBAR_ADS = [
   {
@@ -30,13 +40,70 @@ const SIDEBAR_ADS = [
   },
 ];
 
-export default function ArticleSidebarAds() {
+export default function ArticleSidebarAds({
+  slotId = 'article-banner-1',
+}: {
+  slotId?: string;
+}) {
+  const [activeAd, setActiveAd] = useState<ActiveSidebarAd | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    fetch(`${API_BASE_URL}/ads/active`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!mounted || !data?.success || !Array.isArray(data.ads)) return;
+        const found = data.ads.find((a: ActiveSidebarAd) => a.slot_id === slotId) || null;
+        setActiveAd(found);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [slotId]);
+
+  const adHref =
+    activeAd?.target_type === 'internal' && activeAd.internal_article_slug
+      ? `/news/articles/${encodeURIComponent(activeAd.internal_article_slug)}`
+      : activeAd?.target_url || '#';
+  const isExternal = activeAd?.target_type !== 'internal' && Boolean(activeAd?.target_url);
+
   return (
     <aside className="lg:col-span-4 flex flex-col space-y-6 w-full">
       <div className="border-t border-neutral-200 pt-2">
         <div className="text-[10px] font-sans font-medium uppercase tracking-[0.2em] text-[#7e7e7e] text-right mb-3">
           ADVERTISEMENT
         </div>
+
+        {activeAd?.image_url && (
+          <div className="mb-5 flex justify-center lg:justify-end">
+            <div className="w-[300px] h-[250px] border border-neutral-200 bg-neutral-50 overflow-hidden">
+              {adHref === '#' ? (
+                <img
+                  src={resolveMediaUrl(activeAd.image_url)}
+                  alt="Advertisement"
+                  className="w-full h-full object-cover"
+                />
+              ) : isExternal ? (
+                <a href={adHref} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
+                  <img
+                    src={resolveMediaUrl(activeAd.image_url)}
+                    alt="Advertisement"
+                    className="w-full h-full object-cover"
+                  />
+                </a>
+              ) : (
+                <Link href={adHref} className="block w-full h-full">
+                  <img
+                    src={resolveMediaUrl(activeAd.image_url)}
+                    alt="Advertisement"
+                    className="w-full h-full object-cover"
+                  />
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-col divide-y divide-neutral-200">
           {SIDEBAR_ADS.map((ad) => (

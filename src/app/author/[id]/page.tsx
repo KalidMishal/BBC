@@ -6,7 +6,6 @@ import { useParams, useRouter } from 'next/navigation';
 import { Check, MapPin, Plus } from 'lucide-react';
 import Header from '../../../components/Header';
 import Footer from '../../../components/Footer';
-import AdBanner from '../../../components/AdBanner';
 import SearchModal from '../../../components/SearchModal';
 import MobileMenu from '../../../components/MobileMenu';
 import SignInModal from '../../../components/SignInModal';
@@ -712,8 +711,6 @@ export default function AuthorProfilePage() {
           )}
         </div>
       </main>
-
-      <AdBanner slotId="author-banner-1" type="placeholder" sizeText="1000 x 350" />
 
       <Footer />
 
