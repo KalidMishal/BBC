@@ -58,7 +58,7 @@ export default function ArticleSidebarAds({
         const found = data.ads.find((a: ActiveSidebarAd) => a.slot_id === slotId) || null;
         setActiveAd(found);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       mounted = false;
     };
@@ -80,27 +80,27 @@ export default function ArticleSidebarAds({
         {!hideLinks && (
           <div className="flex flex-col divide-y divide-neutral-200">
             {SIDEBAR_ADS.map((ad) => (
-            <div
-              key={ad.id}
-              className="py-3 first:pt-0 last:pb-0 flex items-start space-x-3 cursor-pointer group"
-            >
-              <div className="relative w-16 h-12 flex-shrink-0 bg-neutral-100 overflow-hidden rounded-xs">
-                <Image
-                  src={ad.imageUrl}
-                  alt={ad.title}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
-                />
+              <div
+                key={ad.id}
+                className="py-3 first:pt-0 last:pb-0 flex items-start space-x-3 cursor-pointer group"
+              >
+                <div className="relative w-16 h-12 flex-shrink-0 bg-neutral-100 overflow-hidden rounded-xs">
+                  <Image
+                    src={ad.imageUrl}
+                    alt={ad.title}
+                    fill
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                </div>
+                <div className="flex-1">
+                  <h4 className="font-sans font-bold text-xs text-neutral-900 group-hover:underline leading-tight line-clamp-2">
+                    {ad.title}
+                  </h4>
+                  <span className="font-sans text-[10.5px] text-neutral-500 mt-1 block">
+                    {ad.source}
+                  </span>
+                </div>
               </div>
-              <div className="flex-1">
-                <h4 className="font-sans font-bold text-xs text-neutral-900 group-hover:underline leading-tight line-clamp-2">
-                  {ad.title}
-                </h4>
-                <span className="font-sans text-[10.5px] text-neutral-500 mt-1 block">
-                  {ad.source}
-                </span>
-              </div>
-            </div>
             ))}
           </div>
         )}
