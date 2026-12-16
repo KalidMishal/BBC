@@ -611,15 +611,14 @@ function AdminDashboardContent() {
         {/* Workspace */}
         <main className="p-4 sm:p-8 flex-1 space-y-6">
           {/* Metric Summary Cards */}
-          {(activeTab === 'overview' || activeTab === 'publishedPosts' || activeTab === 'users') && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div
                 onClick={() => handleSelectTab('overview')}
                 className="bg-white border border-slate-200/90 border-l-4 border-l-purple-500 rounded-xl px-5 py-4 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all cursor-pointer flex items-center justify-between gap-4"
               >
                 <div className="min-w-0">
                   <div className="text-[10.5px] font-mono font-semibold uppercase tracking-wider text-slate-500">
-                    Pending Reviews
+                    Active Reviews
                   </div>
                   <div className="mt-2 text-3xl font-bold text-[#0f172a] tabular-nums leading-none">
                     {pendingPosts.length}
@@ -636,7 +635,7 @@ function AdminDashboardContent() {
               >
                 <div className="min-w-0">
                   <div className="text-[10.5px] font-mono font-semibold uppercase tracking-wider text-slate-500">
-                    Live Published Articles
+                    Completed Releases
                   </div>
                   <div className="mt-2 text-3xl font-bold text-[#0f172a] tabular-nums leading-none">
                     {pubTotalLive}
@@ -648,23 +647,22 @@ function AdminDashboardContent() {
               </div>
 
               <div
-                onClick={() => handleSelectTab('users')}
+                onClick={() => handleSelectTab('newsletter')}
                 className="bg-white border border-slate-200/90 border-l-4 border-l-orange-500 rounded-xl px-5 py-4 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all cursor-pointer flex items-center justify-between gap-4"
               >
                 <div className="min-w-0">
                   <div className="text-[10.5px] font-mono font-semibold uppercase tracking-wider text-slate-500">
-                    Registered Users
+                    Newsletter Subs
                   </div>
                   <div className="mt-2 text-3xl font-bold text-[#0f172a] tabular-nums leading-none">
-                    {totalUsersCount}
+                    0
                   </div>
                 </div>
                 <div className="w-10 h-10 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center flex-shrink-0 border border-orange-100">
                   <Users className="w-5 h-5" />
                 </div>
               </div>
-            </div>
-          )}
+          </div>
 
           {/* OVERVIEW TAB: Recent Projects (Pending Review) */}
           {activeTab === 'overview' && (
