@@ -71,11 +71,6 @@ const ADMIN_NAV_ITEMS: AdminSidebarItem[] = [
     description: 'Administer Reader, Writer, and Admin accounts and editorial roles.',
   },
   {
-    key: 'leadership',
-    label: 'Leadership',
-    description: 'Manage leadership sections and team members shown on /leadership.',
-  },
-  {
     key: 'manageAds',
     label: 'Manage Ads',
     description: 'Configure sponsorship slots and commercial campaign placements.',
@@ -106,9 +101,9 @@ const ADMIN_NAV_ITEMS: AdminSidebarItem[] = [
     description: 'Curate vertical video dispatches and Watch highlight reels.',
   },
   {
-    key: 'manageJobs',
-    label: 'Manage Jobs',
-    description: 'Publish editorial, journalism, and engineering openings.',
+    key: 'leadership',
+    label: 'Leadership',
+    description: 'Manage leadership sections and team members shown on /leadership.',
   },
   {
     key: 'contributorForm',
