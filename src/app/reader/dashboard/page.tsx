@@ -35,7 +35,7 @@ import {
 } from '../../../data/bbcData';
 import { AuthUser, BookmarkItem, PodcastItem } from '../../../types';
 
-type ReaderTab = 'SAVED' | 'PODCASTS' | 'PERSONAL_SETTINGS';
+type ReaderTab = 'SAVED' | 'PODCASTS' | 'PERSONAL_SETTINGS' | 'SUBSCRIBE';
 type EditingField =
   | 'email'
   | 'password'
@@ -83,6 +83,81 @@ function ReaderDashboardContent() {
 
   // Saved Podcasts state
   const [savedPodcasts, setSavedPodcasts] = useState<PodcastItem[]>([]);
+
+  // Subscription state
+  const [subscriptionInfo, setSubscriptionInfo] = useState<{
+    is_subscribed: boolean;
+    subscription_start_date: string | null;
+    subscription_end_date: string | null;
+    subscription_plan: string | null;
+  } | null>(null);
+  const [timeLeft, setTimeLeft] = useState({ days: 365, hours: 0 });
+  const [activatingFree, setActivatingFree] = useState(false);
+  const [subscriptionMessage, setSubscriptionMessage] = useState('');
+
+  useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (!token) return;
+    fetch(`${API_BASE_URL}/subscription/status`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.success) {
+          setSubscriptionInfo({
+            is_subscribed: Boolean(data.is_subscribed),
+            subscription_start_date: data.subscription_start_date,
+            subscription_end_date: data.subscription_end_date,
+            subscription_plan: data.subscription_plan,
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!subscriptionInfo?.is_subscribed || !subscriptionInfo.subscription_end_date) return;
+    const updateCountdown = () => {
+      const end = new Date(subscriptionInfo.subscription_end_date!).getTime();
+      const diff = Math.max(0, end - Date.now());
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      setTimeLeft({ days, hours });
+    };
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 60000);
+    return () => clearInterval(timer);
+  }, [subscriptionInfo]);
+
+  const handleActivateFreeSubscription = async () => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (!token) return;
+    setActivatingFree(true);
+    setSubscriptionMessage('');
+    try {
+      const res = await fetch(`${API_BASE_URL}/subscription/activate-free`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSubscriptionInfo({
+          is_subscribed: true,
+          subscription_start_date: data.subscription_start_date,
+          subscription_end_date: data.subscription_end_date,
+          subscription_plan: data.subscription_plan,
+        });
+        setSubscriptionMessage(data.message || 'Your 1-year free Premium Annual Plan is now active!');
+      }
+    } catch {
+      setSubscriptionMessage('Failed to activate subscription. Please try again.');
+    } finally {
+      setActivatingFree(false);
+    }
+  };
   const [loadingPodcasts, setLoadingPodcasts] = useState(true);
   const [busyPodcastId, setBusyPodcastId] = useState<string | null>(null);
 
@@ -258,6 +333,8 @@ function ReaderDashboardContent() {
         ? 'podcasts'
         : tab === 'PERSONAL_SETTINGS'
         ? 'personal-settings'
+        : tab === 'SUBSCRIBE'
+        ? 'subscribe'
         : 'saved';
     router.replace(`/reader/dashboard?tab=${param}`, { scroll: false });
   };
@@ -853,11 +930,153 @@ function ReaderDashboardContent() {
               />
               <span>Personal Settings</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => switchTab('SUBSCRIBE')}
+              className={`w-full text-left px-5 py-4 flex items-center gap-3.5 text-[15px] border-b border-[#d4d4d4] transition-colors cursor-pointer ${
+                activeTab === 'SUBSCRIBE'
+                  ? 'relative z-10 bg-white text-[#141414] font-bold border-l-[4px] border-l-[#005fcc]'
+                  : 'bg-[#f4f4f4] hover:bg-white/70 text-[#005fcc] font-semibold border-l-[4px] border-l-transparent'
+              }`}
+            >
+              <Bookmark
+                className={`w-[19px] h-[19px] shrink-0 ${
+                  activeTab === 'SUBSCRIBE' ? 'text-[#4a4a4a]' : 'text-[#005fcc]'
+                }`}
+              />
+              <span>SUBSCRIBE</span>
+            </button>
           </nav>
 
           {/* Right White Content Panel */}
           <section className="flex-1 w-full bg-white p-6 sm:p-10 md:p-11 shadow-[0_1px_4px_rgba(0,0,0,0.06)] min-h-[500px]">
             {/* TAB 1: SAVED ARTICLES */}
+            {activeTab === 'SUBSCRIBE' && (
+              <div className="max-w-3xl mx-auto my-4 space-y-6">
+                {subscriptionInfo?.is_subscribed ? (
+                  <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 sm:p-10 relative overflow-hidden">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-100 pb-6">
+                      <div>
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 mb-2.5">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                          PREMIUM ANNUAL MEMBERSHIP
+                        </div>
+                        <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#131a26] leading-tight">
+                          Subscribed to the Premium Annual Plan
+                        </h2>
+                        <p className="text-gray-600 text-sm sm:text-base font-medium mt-1.5">
+                          Get full access for 12 months at no cost.
+                        </p>
+                      </div>
+                      <div className="shrink-0 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5 text-left sm:text-right w-full sm:w-auto">
+                        <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Plan Rate</div>
+                        <div className="text-lg font-bold text-gray-900">
+                          $0.00 <span className="text-xs font-medium text-emerald-600">Free for 1 Year</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="py-8">
+                      <div className="text-center mb-6">
+                        <span className="text-xs font-bold uppercase tracking-widest text-gray-400">
+                          Time Remaining On Your 1-Year Complimentary Access
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4 max-w-sm sm:max-w-md mx-auto">
+                        <div className="bg-gradient-to-b from-gray-50 to-gray-100/60 border border-gray-200 rounded-xl p-4 sm:p-5 text-center shadow-xs">
+                          <div className="text-3xl sm:text-4xl font-serif font-bold text-[#131a26] tracking-tight">
+                            {timeLeft.days}
+                          </div>
+                          <div className="text-[10px] sm:text-[11px] font-bold text-gray-500 uppercase tracking-widest mt-1">
+                            Days
+                          </div>
+                        </div>
+                        <div className="bg-gradient-to-b from-gray-50 to-gray-100/60 border border-gray-200 rounded-xl p-4 sm:p-5 text-center shadow-xs">
+                          <div className="text-3xl sm:text-4xl font-serif font-bold text-[#131a26] tracking-tight">
+                            {String(timeLeft.hours).padStart(2, '0')}
+                          </div>
+                          <div className="text-[10px] sm:text-[11px] font-bold text-gray-500 uppercase tracking-widest mt-1">
+                            Hours
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-center text-xs text-gray-500 mt-5 leading-relaxed">
+                        Your complimentary 1-year access commenced on{' '}
+                        {new Date(subscriptionInfo.subscription_start_date || Date.now()).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}{' '}
+                        and remains active until{' '}
+                        {new Date(subscriptionInfo.subscription_end_date || Date.now()).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                        .
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-gray-100 bg-gray-50/60 -mx-6 sm:-mx-10 -mb-6 sm:-mb-10 p-6 sm:p-10">
+                      <div>
+                        <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Started Date</div>
+                        <div className="text-sm font-semibold text-gray-900">
+                          {new Date(subscriptionInfo.subscription_start_date || Date.now()).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Renewal / Expiry</div>
+                        <div className="text-sm font-semibold text-gray-900">
+                          {new Date(subscriptionInfo.subscription_end_date || Date.now()).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Active Package</div>
+                        <div className="text-sm font-semibold text-gray-900 truncate">
+                          {subscriptionInfo.subscription_plan || 'Washington States News Digital Bundle'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-8 sm:p-12 text-center">
+                    <div className="w-16 h-16 bg-red-50 text-[#E3120B] rounded-full flex items-center justify-center mx-auto mb-4 border border-red-200">
+                      <Bookmark className="w-7 h-7" />
+                    </div>
+                    <div className="inline-block bg-red-50 text-[#E3120B] text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
+                      SPECIAL INTRODUCTORY OFFER
+                    </div>
+                    <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#131a26] mb-2">
+                      Subscribe to the Premium Annual Plan
+                    </h2>
+                    <p className="text-gray-600 text-base font-medium max-w-lg mx-auto mb-6 leading-relaxed">
+                      Get full access for 12 months at no cost.
+                    </p>
+                    {subscriptionMessage && (
+                      <p className="text-xs text-red-600 mb-4">{subscriptionMessage}</p>
+                    )}
+                    <button
+                      type="button"
+                      disabled={activatingFree}
+                      onClick={handleActivateFreeSubscription}
+                      className="bg-[#E3120B] hover:bg-[#c00f09] text-white px-8 py-3.5 rounded-full font-bold text-sm uppercase tracking-wider transition-colors shadow-md cursor-pointer disabled:opacity-50"
+                    >
+                      {activatingFree ? 'Activating...' : 'Activate 1 Year Free'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
             {activeTab === 'SAVED' && (
               <div>
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 pb-4 border-b border-neutral-200">
