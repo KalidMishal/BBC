@@ -1085,7 +1085,7 @@ function ReaderDashboardContent() {
                       Saved Articles
                     </h2>
                     <p className="text-sm text-neutral-600 mt-1">
-                      Stories you bookmarked from across BBC News ({bookmarks.length}).
+                      Stories you bookmarked from across WSN News ({bookmarks.length}).
                     </p>
                   </div>
                   <Link
@@ -1164,7 +1164,7 @@ function ReaderDashboardContent() {
                           <div className="px-4 py-3 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-500">
                             <div className="truncate pr-2">
                               <span className="font-semibold text-neutral-700">
-                                {item.author || 'BBC News Staff'}
+                                {item.author || 'WSN News Staff'}
                               </span>
                               {item.date ? <span className="ml-1.5">· {item.date}</span> : null}
                             </div>
@@ -1194,7 +1194,7 @@ function ReaderDashboardContent() {
                       Saved Podcasts
                     </h2>
                     <p className="text-sm text-neutral-600 mt-1">
-                      Episodes and briefings saved from BBC Listen Now ({savedPodcasts.length}).
+                      Episodes and briefings saved from WSN Listen Now ({savedPodcasts.length}).
                     </p>
                   </div>
                   <Link
@@ -1242,7 +1242,7 @@ function ReaderDashboardContent() {
 
                         <div className="flex-1 min-w-0">
                           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                            {pod.category || pod.badge || 'BBC PODCAST'}
+                            {pod.category || pod.badge || 'WSN PODCAST'}
                             {pod.episodeDuration ? ` · ${pod.episodeDuration}` : ''}
                           </div>
                           <h3 className="font-serif font-bold text-lg text-[#141414] leading-snug mt-0.5">
@@ -1282,7 +1282,7 @@ function ReaderDashboardContent() {
                 {/* Discover / Quick-Save BBC Podcasts */}
                 <div className="pt-5 border-t border-neutral-200">
                   <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-600 mb-4">
-                    Recommended BBC Podcasts
+                    Recommended WSN Podcasts
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {recommendedPodcasts.map((pod) => {
