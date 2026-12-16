@@ -71,7 +71,7 @@ export default function ArticleSidebarAds({
   const isExternal = activeAd?.target_type !== 'internal' && Boolean(activeAd?.target_url);
 
   return (
-    <aside className="lg:col-span-4 flex flex-col space-y-6 w-full">
+    <aside className="lg:col-span-4 flex flex-col space-y-6 w-full lg:sticky lg:top-24 lg:self-start">
       <div className="border-t border-neutral-200 pt-2">
         <div className="text-[10px] font-sans font-medium uppercase tracking-[0.2em] text-[#7e7e7e] text-center mb-3">
           ADVERTISEMENT
