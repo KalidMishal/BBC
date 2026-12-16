@@ -272,6 +272,10 @@ function WriterNewPostContent() {
   }, []);
 
   const handleInsertVideo = useCallback(() => {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editorRef.current?.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+      savedRangeRef.current = sel.getRangeAt(0).cloneRange();
+    }
     setIsEditingVideo(false);
     editingFigureRef.current = null;
     setVideoUrlInput('');
@@ -300,7 +304,7 @@ function WriterNewPostContent() {
     const captionHtml = caption
       ? `<figcaption contenteditable="false" style="text-align:left;font-size:13px;color:#767676;margin-top:8px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;font-family:serif;font-style:italic;user-select:none;">${caption}</figcaption>`
       : `<div contenteditable="false" style="border-bottom:1px solid #e5e7eb;margin-top:8px;"></div>`;
-    const html = `<figure contenteditable="false" draggable="true" style="margin:0 0 20px 0;width:100%;cursor:grab;">${embedHtml}${captionHtml}</figure><p><br></p>`;
+    const html = `<figure contenteditable="false" draggable="true" style="margin:0 0 20px 0;width:100%;cursor:grab;">${embedHtml}${captionHtml}</figure>`;
 
     if (videoThumbInput.trim() && !coverImageUrl) {
       hasSeparateManualCoverRef.current = true;
@@ -312,7 +316,13 @@ function WriterNewPostContent() {
       editingFigureRef.current = null;
     } else {
       editorRef.current.focus();
+      const sel = window.getSelection();
+      if (sel && savedRangeRef.current && editorRef.current.contains(savedRangeRef.current.commonAncestorContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(savedRangeRef.current);
+      }
       document.execCommand('insertHTML', false, html);
+      savedRangeRef.current = null;
     }
     pushHistorySnapshot(editorRef.current.innerHTML);
     setIsVideoModalOpen(false);
