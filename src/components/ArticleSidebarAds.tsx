@@ -71,7 +71,7 @@ export default function ArticleSidebarAds({
   return (
     <aside className="lg:col-span-4 flex flex-col space-y-6 w-full">
       <div className="border-t border-neutral-200 pt-2">
-        <div className="text-[10px] font-sans font-medium uppercase tracking-[0.2em] text-[#7e7e7e] text-right mb-3">
+        <div className="text-[10px] font-sans font-medium uppercase tracking-[0.2em] text-[#7e7e7e] text-center mb-3">
           ADVERTISEMENT
         </div>
 

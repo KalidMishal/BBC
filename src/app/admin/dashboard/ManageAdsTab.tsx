@@ -279,11 +279,11 @@ export default function ManageAdsTab() {
                       Preview
                     </label>
                     {ad.image_url ? (
-                      <div className="border border-gray-200 rounded bg-gray-50 overflow-hidden max-h-[160px] flex items-center justify-center">
+                      <div className="border border-gray-200 rounded bg-gray-50 overflow-hidden h-[160px] w-full flex items-center justify-center">
                         <img
                           src={resolveMediaUrl(ad.image_url)}
                           alt={ad.slot_name}
-                          className="max-h-[160px] w-auto object-contain"
+                          className="w-full h-full object-cover"
                         />
                       </div>
                     ) : (
