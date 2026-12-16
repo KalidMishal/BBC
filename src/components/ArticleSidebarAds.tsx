@@ -42,8 +42,10 @@ const SIDEBAR_ADS = [
 
 export default function ArticleSidebarAds({
   slotId = 'article-banner-1',
+  hideLinks = false,
 }: {
   slotId?: string;
+  hideLinks?: boolean;
 }) {
   const [activeAd, setActiveAd] = useState<ActiveSidebarAd | null>(null);
 
@@ -75,8 +77,9 @@ export default function ArticleSidebarAds({
           ADVERTISEMENT
         </div>
 
-        <div className="flex flex-col divide-y divide-neutral-200">
-          {SIDEBAR_ADS.map((ad) => (
+        {!hideLinks && (
+          <div className="flex flex-col divide-y divide-neutral-200">
+            {SIDEBAR_ADS.map((ad) => (
             <div
               key={ad.id}
               className="py-3 first:pt-0 last:pb-0 flex items-start space-x-3 cursor-pointer group"
@@ -98,8 +101,9 @@ export default function ArticleSidebarAds({
                 </span>
               </div>
             </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {activeAd?.image_url ? (

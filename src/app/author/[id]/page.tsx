@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Check, MapPin, Plus } from 'lucide-react';
 import Header from '../../../components/Header';
 import Footer from '../../../components/Footer';
+import ArticleSidebarAds from '../../../components/ArticleSidebarAds';
 import SearchModal from '../../../components/SearchModal';
 import MobileMenu from '../../../components/MobileMenu';
 import SignInModal from '../../../components/SignInModal';
@@ -695,16 +696,7 @@ export default function AuthorProfilePage() {
                   </div>
 
                   {/* Editorial Advertisement */}
-                  <div className="border-t border-neutral-200 pt-2">
-                    <div className="text-[10px] font-sans font-medium uppercase tracking-[0.2em] text-[#7e7e7e] text-right mb-2.5">
-                      ADVERTISEMENT
-                    </div>
-                    <div className="w-full bg-[#f9f9f9] border border-[#ebebeb] h-[250px] flex items-center justify-center select-none">
-                      <span className="text-sm font-sans font-medium text-[#767676] tracking-wide">
-                        300 x 250
-                      </span>
-                    </div>
-                  </div>
+                  <ArticleSidebarAds slotId="author-banner-1" hideLinks />
                 </aside>
               </div>
             </>
