@@ -75,36 +75,6 @@ export default function ArticleSidebarAds({
           ADVERTISEMENT
         </div>
 
-        {activeAd?.image_url && (
-          <div className="mb-5 flex justify-center lg:justify-end">
-            <div className="w-[300px] h-[250px] border border-neutral-200 bg-neutral-50 overflow-hidden">
-              {adHref === '#' ? (
-                <img
-                  src={resolveMediaUrl(activeAd.image_url)}
-                  alt="Advertisement"
-                  className="w-full h-full object-cover"
-                />
-              ) : isExternal ? (
-                <a href={adHref} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
-                  <img
-                    src={resolveMediaUrl(activeAd.image_url)}
-                    alt="Advertisement"
-                    className="w-full h-full object-cover"
-                  />
-                </a>
-              ) : (
-                <Link href={adHref} className="block w-full h-full">
-                  <img
-                    src={resolveMediaUrl(activeAd.image_url)}
-                    alt="Advertisement"
-                    className="w-full h-full object-cover"
-                  />
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
-
         <div className="flex flex-col divide-y divide-neutral-200">
           {SIDEBAR_ADS.map((ad) => (
             <div
@@ -132,11 +102,39 @@ export default function ArticleSidebarAds({
         </div>
       </div>
 
-      <div className="w-full bg-[#f9f9f9] border border-[#ebebeb] h-[250px] flex items-center justify-center select-none">
-        <span className="text-sm font-sans font-medium text-[#767676] tracking-wide">
-          300 x 250
-        </span>
-      </div>
+      {activeAd?.image_url ? (
+        <div className="w-full border border-[#ebebeb] bg-[#f9f9f9] h-[250px] overflow-hidden">
+          {adHref === '#' ? (
+            <img
+              src={resolveMediaUrl(activeAd.image_url)}
+              alt="Advertisement"
+              className="w-full h-full object-cover"
+            />
+          ) : isExternal ? (
+            <a href={adHref} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
+              <img
+                src={resolveMediaUrl(activeAd.image_url)}
+                alt="Advertisement"
+                className="w-full h-full object-cover"
+              />
+            </a>
+          ) : (
+            <Link href={adHref} className="block w-full h-full">
+              <img
+                src={resolveMediaUrl(activeAd.image_url)}
+                alt="Advertisement"
+                className="w-full h-full object-cover"
+              />
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className="w-full bg-[#f9f9f9] border border-[#ebebeb] h-[250px] flex items-center justify-center select-none">
+          <span className="text-sm font-sans font-medium text-[#767676] tracking-wide">
+            300 x 250
+          </span>
+        </div>
+      )}
     </aside>
   );
 }
