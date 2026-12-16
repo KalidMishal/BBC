@@ -253,38 +253,84 @@ export default function ContributorFormTab() {
 
       {/* View Modal */}
       {viewApp && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-[#141414]">Contributor Application</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-[600px] overflow-hidden flex flex-col">
+            <div className="px-6 pt-6 pb-4 relative border-b border-gray-100">
               <button
                 type="button"
                 onClick={() => setViewApp(null)}
-                className="text-xs font-semibold text-slate-500 hover:text-black cursor-pointer"
+                className="absolute right-4 top-4 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                aria-label="Close modal"
               >
-                CLOSE
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
+              <div className="inline-block bg-[#e6f0ff] text-[#0047b3] px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider mb-3">
+                {viewApp.status || 'new'}
+              </div>
+              <h2 className="text-2xl font-bold text-[#0B1E36]">Contributor Application Details</h2>
+              <p className="text-xs text-gray-500 mt-1">
+                Submitted on {new Date(viewApp.created_at).toLocaleString()}
+              </p>
             </div>
-            <div className="space-y-2.5 text-xs">
-              <div><span className="font-semibold text-slate-500">First Name:</span> {viewApp.first_name}</div>
-              <div><span className="font-semibold text-slate-500">Email:</span> {viewApp.email}</div>
-              <div><span className="font-semibold text-slate-500">Phone:</span> {viewApp.phone}</div>
-              <div><span className="font-semibold text-slate-500">WhatsApp:</span> {viewApp.whatsapp}</div>
-              <div><span className="font-semibold text-slate-500">Referral Source:</span> {viewApp.referral_source}</div>
-              <div><span className="font-semibold text-slate-500">Submitted:</span> {new Date(viewApp.created_at).toLocaleString()}</div>
-              {viewApp.resume_url && (
+            <div className="p-6 space-y-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-200">
                 <div>
-                  <span className="font-semibold text-slate-500">CV / Resume:</span>{' '}
-                  <a
-                    href={resolveMediaUrl(viewApp.resume_url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-600 underline"
-                  >
-                    {viewApp.resume_filename || 'Download File'}
-                  </a>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500">First Name</div>
+                  <div className="font-semibold text-gray-900 mt-0.5">{viewApp.first_name}</div>
                 </div>
-              )}
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Email</div>
+                  <div className="font-medium text-[#1a65d6] mt-0.5 break-all">{viewApp.email}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Phone</div>
+                  <div className="font-medium text-gray-800 mt-0.5">{viewApp.phone || '—'}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500">WhatsApp</div>
+                  <div className="font-medium text-gray-800 mt-0.5">{viewApp.whatsapp || '—'}</div>
+                </div>
+                <div className="sm:col-span-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500">How Did You Know</div>
+                  <div className="font-medium text-gray-800 mt-0.5">{viewApp.referral_source || '—'}</div>
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">
+                  CV / Resume
+                </div>
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-gray-800 flex items-center justify-between">
+                  {viewApp.resume_url ? (
+                    <>
+                      <span className="text-xs font-medium truncate mr-3">
+                        {viewApp.resume_filename || 'Uploaded Document'}
+                      </span>
+                      <a
+                        href={resolveMediaUrl(viewApp.resume_url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 bg-[#1a65d6] text-white text-[11px] font-bold uppercase tracking-wider rounded hover:bg-blue-700 flex-shrink-0"
+                      >
+                        Download / View
+                      </a>
+                    </>
+                  ) : (
+                    <span className="text-xs text-gray-500">No file uploaded.</span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setViewApp(null)}
+                className="px-5 py-2 bg-[#0B1E36] text-white text-xs font-bold uppercase tracking-wider rounded cursor-pointer hover:bg-black"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>
