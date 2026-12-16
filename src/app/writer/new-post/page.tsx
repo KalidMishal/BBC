@@ -3045,7 +3045,7 @@ function WriterNewPostContent() {
                     {tags.map((tag) => (
                       <span
                         key={tag}
-                        className="text-[12px] font-bold text-[#1a65d6] bg-[#f0f5ff] px-3 py-1.5 rounded uppercase tracking-wider"
+                        className="text-[12px] font-bold text-[#1a65d6] bg-[#f0f5ff] px-3 py-1.5 rounded uppercase tracking-wider max-w-full overflow-hidden truncate"
                       >
                         #{tag}
                       </span>
