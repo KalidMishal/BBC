@@ -1049,10 +1049,10 @@ function ReaderDashboardContent() {
                   </div>
                 ) : (
                   <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-8 sm:p-12 text-center">
-                    <div className="w-16 h-16 bg-red-50 text-[#E3120B] rounded-full flex items-center justify-center mx-auto mb-4 border border-red-200">
+                    <div className="w-16 h-16 bg-blue-50 text-[#0B1E36] rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-200">
                       <Bookmark className="w-7 h-7" />
                     </div>
-                    <div className="inline-block bg-red-50 text-[#E3120B] text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
+                    <div className="inline-block bg-blue-50 text-[#0B1E36] text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
                       SPECIAL INTRODUCTORY OFFER
                     </div>
                     <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#131a26] mb-2">
@@ -1068,7 +1068,7 @@ function ReaderDashboardContent() {
                       type="button"
                       disabled={activatingFree}
                       onClick={handleActivateFreeSubscription}
-                      className="bg-[#E3120B] hover:bg-[#c00f09] text-white px-8 py-3.5 rounded-full font-bold text-sm uppercase tracking-wider transition-colors shadow-md cursor-pointer disabled:opacity-50"
+                      className="bg-[#0B1E36] hover:bg-[#143054] text-white px-8 py-3.5 rounded-full font-bold text-sm uppercase tracking-wider transition-colors shadow-md cursor-pointer disabled:opacity-50"
                     >
                       {activatingFree ? 'Activating...' : 'Activate 1 Year Free'}
                     </button>
