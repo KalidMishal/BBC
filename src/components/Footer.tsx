@@ -20,18 +20,18 @@ export default function Footer() {
   };
 
   const directoryLinks = [
-    'Home', 'News', 'Sport', 'Business', 'Innovation', 'Culture', 'Arts', 'Travel', 'Earth', 'Audio', 'Video', 'Weather', 'BBC Shop', 'BritBox', 'Leadership', 'Advertise with us', 'Contact Us'
+    'Home', 'News', 'Sport', 'Business', 'Innovation', 'Culture', 'Arts', 'Travel', 'Earth', 'Audio', 'Video', 'Weather', 'WSN Shop', 'BritBox', 'Leadership', 'Contributor Access'
   ];
 
   const legalLinks = [
-    'Terms of Use', 'About the BBC', 'Privacy Policy', 'Cookies', 'Accessibility Help', 'Contact the BBC', 'Advertise with us', 'Do not share or sell my info', 'Contact technical support'
+    'Terms of Use', 'About the WSN', 'Privacy Policy', 'Cookies', 'Accessibility Help', 'Contact the WSN', 'Advertise with us', 'Do not share or sell my info', 'Contact technical support'
   ];
 
   const otherLanguages = [
-    'BBC Mundo (Spanish)', 'BBC News Brasil (Portuguese)', 'BBC News Arabic',
-    'BBC News Russian', 'BBC News Hindi', 'BBC News Urdu',
-    'BBC News Persian', 'BBC News Indonesian', 'BBC News Chinese',
-    'BBC News Somali', 'BBC News Vietnamese', 'BBC News Hausa'
+    'WSN Mundo (Spanish)', 'WSN News Brasil (Portuguese)', 'WSN News Arabic',
+    'WSN News Russian', 'WSN News Hindi', 'WSN News Urdu',
+    'WSN News Persian', 'WSN News Indonesian', 'WSN News Chinese',
+    'WSN News Somali', 'WSN News Vietnamese', 'WSN News Hausa'
   ];
 
   return (
@@ -70,16 +70,9 @@ export default function Footer() {
                   >
                     {item}
                   </Link>
-                ) : item === 'Advertise with us' ? (
+                ) : item === 'Contributor Access' ? (
                   <Link
-                    href="/advertise-with-us"
-                    className="hover:underline hover:text-red-600 transition"
-                  >
-                    {item}
-                  </Link>
-                ) : item === 'Contact Us' ? (
-                  <Link
-                    href="/contact-us"
+                    href="/contributor-access"
                     className="hover:underline hover:text-red-600 transition"
                   >
                     {item}
@@ -93,13 +86,13 @@ export default function Footer() {
             ))}
           </ul>
 
-          {/* BBC in other languages dropdown */}
+          {/* WSN in other languages dropdown */}
           <div className="relative flex-shrink-0">
             <button
               onClick={() => setIsLangOpen(!isLangOpen)}
               className="flex items-center space-x-1.5 text-xs font-bold text-neutral-800 border border-neutral-300 hover:border-black rounded-xs px-3 py-1.5 transition cursor-pointer"
             >
-              <span>BBC in other languages</span>
+              <span>WSN in other languages</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isLangOpen ? 'rotate-180' : ''}`} />
             </button>
 
@@ -127,7 +120,7 @@ export default function Footer() {
         {/* Row 3: Follow BBC on (Social Icons) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4 border-b border-neutral-200">
           <div className="flex items-center space-x-4">
-            <span className="text-xs font-bold text-neutral-700">Follow BBC on:</span>
+            <span className="text-xs font-bold text-neutral-700">Follow WSN on:</span>
             <div className="flex items-center space-x-3 text-neutral-800">
               {/* X / Twitter */}
               <a href="#" className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center transition" title="X">
@@ -168,9 +161,19 @@ export default function Footer() {
           <ul className="flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-neutral-600 font-medium">
             {legalLinks.map((link) => (
               <li key={link}>
-                <a href="#" className="hover:underline hover:text-black transition">
-                  {link}
-                </a>
+                {link === 'Contact the WSN' ? (
+                  <Link href="/contact-us" className="hover:underline hover:text-black transition">
+                    {link}
+                  </Link>
+                ) : link === 'Advertise with us' ? (
+                  <Link href="/advertise-with-us" className="hover:underline hover:text-black transition">
+                    {link}
+                  </Link>
+                ) : (
+                  <a href="#" className="hover:underline hover:text-black transition">
+                    {link}
+                  </a>
+                )}
               </li>
             ))}
           </ul>
@@ -179,7 +182,7 @@ export default function Footer() {
         {/* Row 5: Copyright & Disclaimer */}
         <div className="text-[11px] text-neutral-500 leading-relaxed space-y-1.5 pt-1">
           <p>
-            Copyright 2026 BBC. All rights reserved. The BBC is not responsible for the content of external sites.
+            Copyright 2026 WSN. All rights reserved. The WSN is not responsible for the content of external sites.
           </p>
           <p>
             <a href="#" className="text-neutral-700 hover:underline font-semibold">
