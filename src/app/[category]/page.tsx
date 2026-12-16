@@ -307,7 +307,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       </section>
 
       {/* 5. Second Advertisement Banner */}
-      <AdBanner type="placeholder" sizeText="1000 x 350" />
+      <AdBanner slotId="category-banner-1" type="placeholder" sizeText="1000 x 350" />
 
       {/* 6. Section 2: KEEPING TABS > matching Image 2 */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full">
@@ -410,7 +410,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       </section>
 
       {/* 8. Third Advertisement Banner */}
-      <AdBanner type="placeholder" sizeText="1000 x 350" />
+      <AdBanner slotId="category-banner-2" type="placeholder" sizeText="1000 x 350" />
 
       {/* 9. Section 4: WATCH Video Hero matching Image 5 slice 2-3 */}
       <section className="bg-neutral-950 text-white py-10 my-4">
@@ -552,7 +552,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       </section>
 
       {/* 12. Fourth Advertisement Banner */}
-      <AdBanner type="placeholder" sizeText="1000 x 350" />
+      <AdBanner slotId="category-banner-3" type="placeholder" sizeText="1000 x 350" />
 
       {/* 13. Section 6: MORE [CATEGORY] (10 articles per page, centered pagination with next arrow) */}
       <section ref={moreTechRef} className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full scroll-mt-20">

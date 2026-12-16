@@ -103,7 +103,7 @@ export default function BBCCloneHomePage() {
       />
 
       {/* 3. Advertisement Banner */}
-      <AdBanner type="placeholder" sizeText="1000 x 350" />
+      <AdBanner slotId="home-banner-1" type="placeholder" sizeText="1000 x 350" />
 
       {/* 4. More News (under Advertisement, matching Image 1) */}
       <MoreNewsSection
@@ -122,7 +122,7 @@ export default function BBCCloneHomePage() {
       />
 
       {/* 6. Advertisement Banner moved under Human Rights & Civil Liberties */}
-      <AdBanner type="placeholder" sizeText="1000 x 350" />
+      <AdBanner slotId="home-banner-2" type="placeholder" sizeText="1000 x 350" />
 
       {/* 7. Watch Feature (Macro Snake Video Banner matching Image 1) */}
       <WatchHero
@@ -161,7 +161,7 @@ export default function BBCCloneHomePage() {
       />
 
       {/* 10. Advertisement Banner under Market Update */}
-      <AdBanner type="placeholder" sizeText="1000 x 350" />
+      <AdBanner slotId="home-banner-3" type="placeholder" sizeText="1000 x 350" />
 
       {/* 11. Sports (4 Cards Grid) matching media_1794035724019_9e85fb91 */}
       <SportsCardsSection

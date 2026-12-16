@@ -1,9 +1,31 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import BrandLogo from './BrandLogo';
+import { API_BASE_URL, resolveMediaUrl } from '../lib/api';
+
+interface ActiveAd {
+  slot_id: string;
+  image_url: string;
+  target_type: 'external' | 'internal';
+  target_url?: string | null;
+  internal_article_slug?: string | null;
+}
+
+let cachedActiveAdsPromise: Promise<ActiveAd[]> | null = null;
+function loadActiveAds(): Promise<ActiveAd[]> {
+  if (!cachedActiveAdsPromise) {
+    cachedActiveAdsPromise = fetch(`${API_BASE_URL}/ads/active`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => (data?.success && Array.isArray(data.ads) ? data.ads : []))
+      .catch(() => []);
+  }
+  return cachedActiveAdsPromise;
+}
 
 interface AdBannerProps {
+  slotId?: string;
   type?: 'placeholder' | 'billboard' | 'bbc-app' | 'midterm' | 'britbox' | 'leaderboard' | 'compact';
   width?: number;
   height?: number;
@@ -14,6 +36,7 @@ interface AdBannerProps {
 }
 
 export default function AdBanner({
+  slotId,
   type = 'placeholder',
   width = 1000,
   height = 350,
@@ -22,6 +45,68 @@ export default function AdBanner({
   subtitle = "Stream thousands of hours of acclaimed BBC dramas, comedies, and factual series.",
   ctaText = "Explore Now"
 }: AdBannerProps) {
+  const [activeAd, setActiveAd] = useState<ActiveAd | null>(null);
+
+  useEffect(() => {
+    if (!slotId) return;
+    let mounted = true;
+    loadActiveAds().then((ads) => {
+      if (!mounted) return;
+      const found = ads.find((a) => a.slot_id === slotId) || null;
+      setActiveAd(found);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [slotId]);
+
+  if ((type === 'placeholder' || type === 'billboard' || type === 'bbc-app') && activeAd?.image_url) {
+    const imgSrc = resolveMediaUrl(activeAd.image_url);
+    const href =
+      activeAd.target_type === 'internal' && activeAd.internal_article_slug
+        ? `/news/articles/${encodeURIComponent(activeAd.internal_article_slug)}`
+        : activeAd.target_url || '#';
+    const isExternal = activeAd.target_type !== 'internal' && Boolean(activeAd.target_url);
+
+    const imgEl = (
+      <div
+        style={{ width: `${width}px`, maxWidth: 'calc(100vw - 84px)' }}
+        className="h-[200px] sm:h-[260px] md:h-[320px] lg:h-[350px] bg-[#f9f9f9] border border-[#e8e8e8] overflow-hidden flex items-center justify-center"
+      >
+        <img
+          src={imgSrc}
+          alt="Advertisement"
+          className="w-full h-full object-cover"
+        />
+      </div>
+    );
+
+    return (
+      <div className="w-full bg-white py-6 sm:py-8 overflow-x-hidden">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 flex items-center justify-center">
+          <div className="relative inline-flex items-center justify-center max-w-full">
+            <div className="absolute right-full top-1/2 -translate-y-1/2 mr-4 sm:mr-5 flex items-center justify-center pointer-events-none select-none">
+              <span className="text-[9px] sm:text-[10px] font-sans font-medium uppercase tracking-[0.2em] text-[#7e7e7e] -rotate-90 whitespace-nowrap">
+                ADVERTISEMENT
+              </span>
+            </div>
+            {href === '#' ? (
+              imgEl
+            ) : isExternal ? (
+              <a href={href} target="_blank" rel="noopener noreferrer" className="block">
+                {imgEl}
+              </a>
+            ) : (
+              <Link href={href} className="block">
+                {imgEl}
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Advertisement Banner Box matching Image (Placeholder box with vertical label outside the box and center size text)
   if (type === 'placeholder' || type === 'billboard' || type === 'bbc-app') {
     const displayText = sizeText || `${width} x ${height}`;

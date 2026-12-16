@@ -518,7 +518,7 @@ export default function ArticleDetailPage() {
       </article>
 
       {/* 6. Mid-page Advertisement Banner */}
-      <AdBanner type="placeholder" sizeText="1000 x 350" />
+      <AdBanner slotId="article-banner-2" type="placeholder" sizeText="1000 x 350" />
 
       {/* 7. MORE FROM [CATEGORY] Section */}
       {moreCategoryArticles.length > 0 && (

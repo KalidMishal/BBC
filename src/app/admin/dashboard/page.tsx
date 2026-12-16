@@ -11,6 +11,7 @@ import { SkeletonPage, Spinner } from '../../../components/Skeletons';
 import UsersTab from './UsersTab';
 import InquiriesTab from './InquiriesTab';
 import LeadershipTab from './LeadershipTab';
+import ManageAdsTab from './ManageAdsTab';
 import { API_BASE_URL, resolveMediaUrl } from '../../../lib/api';
 import {
   authHeaders,
@@ -1099,6 +1100,9 @@ function AdminDashboardContent() {
           {/* LEADERSHIP TAB */}
           {activeTab === 'leadership' && <LeadershipTab />}
 
+          {/* MANAGE ADS TAB */}
+          {activeTab === 'manageAds' && <ManageAdsTab />}
+
           {/* ADVERTISE LEADS & CONTACT SUBMISSIONS */}
           {(activeTab === 'advertiseLeads' ||
             activeTab === 'contactSubmissions') && (
@@ -1110,6 +1114,7 @@ function AdminDashboardContent() {
             activeTab !== 'publishedPosts' &&
             activeTab !== 'users' &&
             activeTab !== 'leadership' &&
+            activeTab !== 'manageAds' &&
             activeTab !== 'advertiseLeads' &&
             activeTab !== 'contactSubmissions' && (
               <div className="bg-white border border-gray-200 rounded-lg p-12 text-center shadow-sm max-w-2xl mx-auto">
