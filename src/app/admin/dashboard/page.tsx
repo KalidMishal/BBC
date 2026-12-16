@@ -534,7 +534,7 @@ function AdminDashboardContent() {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="bg-white border-b border-gray-200 px-4 sm:px-8 h-16 flex items-center justify-between sticky top-0 z-20">
+        <header className="bg-transparent px-4 sm:px-8 pt-6 pb-2 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -556,10 +556,10 @@ function AdminDashboardContent() {
               </svg>
             </button>
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-bold text-[#141414] truncate">
+              <h1 className="text-xl sm:text-2xl font-bold text-[#141414] truncate">
                 My Workspace
               </h1>
-              <p className="hidden sm:block text-xs text-neutral-500 truncate">
+              <p className="hidden sm:block text-sm text-neutral-500 truncate mt-0.5">
                 Welcome back, {firstName || displayName} admin!
               </p>
             </div>
@@ -614,51 +614,51 @@ function AdminDashboardContent() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div
                 onClick={() => handleSelectTab('overview')}
-                className="bg-white border border-slate-200/90 border-l-4 border-l-purple-500 rounded-xl px-5 py-4 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all cursor-pointer flex items-center justify-between gap-4"
+                className="bg-white border border-slate-200/90 border-l-4 border-l-purple-500 rounded-xl px-6 py-6 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all cursor-pointer flex items-center justify-between gap-4"
               >
                 <div className="min-w-0">
-                  <div className="text-[10.5px] font-mono font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-500">
                     Active Reviews
                   </div>
-                  <div className="mt-2 text-3xl font-bold text-[#0f172a] tabular-nums leading-none">
+                  <div className="mt-2.5 text-4xl font-bold text-[#0f172a] tabular-nums leading-none">
                     {pendingPosts.length}
                   </div>
                 </div>
-                <div className="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0 border border-purple-100">
+                <div className="w-11 h-11 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0 border border-purple-100">
                   <FileText className="w-5 h-5" />
                 </div>
               </div>
 
               <div
                 onClick={() => handleSelectTab('publishedPosts')}
-                className="bg-white border border-slate-200/90 border-l-4 border-l-emerald-500 rounded-xl px-5 py-4 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all cursor-pointer flex items-center justify-between gap-4"
+                className="bg-white border border-slate-200/90 border-l-4 border-l-emerald-500 rounded-xl px-6 py-6 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all cursor-pointer flex items-center justify-between gap-4"
               >
                 <div className="min-w-0">
-                  <div className="text-[10.5px] font-mono font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-500">
                     Completed Releases
                   </div>
-                  <div className="mt-2 text-3xl font-bold text-[#0f172a] tabular-nums leading-none">
+                  <div className="mt-2.5 text-4xl font-bold text-[#0f172a] tabular-nums leading-none">
                     {pubTotalLive}
                   </div>
                 </div>
-                <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 border border-emerald-100">
+                <div className="w-11 h-11 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 border border-emerald-100">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
               </div>
 
               <div
                 onClick={() => handleSelectTab('newsletter')}
-                className="bg-white border border-slate-200/90 border-l-4 border-l-orange-500 rounded-xl px-5 py-4 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all cursor-pointer flex items-center justify-between gap-4"
+                className="bg-white border border-slate-200/90 border-l-4 border-l-orange-500 rounded-xl px-6 py-6 shadow-xs hover:shadow-sm hover:border-slate-300 transition-all cursor-pointer flex items-center justify-between gap-4"
               >
                 <div className="min-w-0">
-                  <div className="text-[10.5px] font-mono font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-500">
                     Newsletter Subs
                   </div>
-                  <div className="mt-2 text-3xl font-bold text-[#0f172a] tabular-nums leading-none">
+                  <div className="mt-2.5 text-4xl font-bold text-[#0f172a] tabular-nums leading-none">
                     0
                   </div>
                 </div>
-                <div className="w-10 h-10 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center flex-shrink-0 border border-orange-100">
+                <div className="w-11 h-11 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center flex-shrink-0 border border-orange-100">
                   <Users className="w-5 h-5" />
                 </div>
               </div>
