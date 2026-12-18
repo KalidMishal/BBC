@@ -27,7 +27,7 @@ const GROUP_TABS: Array<{ key: AdSlot['group_name']; label: string }> = [
   { key: 'homepage', label: 'Homepage (3)' },
   { key: 'article', label: 'Article Page (2)' },
   { key: 'author', label: 'Author Page (1)' },
-  { key: 'category', label: 'Category Page (3)' },
+  { key: 'category', label: 'Category Page (2)' },
 ];
 
 export default function ManageAdsTab() {
@@ -165,7 +165,7 @@ export default function ManageAdsTab() {
           <div>
             <h2 className="text-lg font-bold text-[#141414]">Manage Ads</h2>
             <p className="text-xs text-neutral-500 mt-0.5">
-              Upload and configure advertisement banners for Homepage (3), Article Page (2), Author Page (1), and Category Page (3).
+              Upload and configure advertisement banners for Homepage (3), Article Page (2), Author Page (1), and Category Page (2).
             </p>
           </div>
           <button

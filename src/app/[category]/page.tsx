@@ -140,7 +140,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
   const allMoreArticles = useMemo(() => {
     // The top 5 articles (dbArticles[0..4]) are displayed in the Section 1 5-Story Hero Grid.
     // Articles after the 5th slot (dbArticles.slice(5)) move to the MORE [CATEGORY] NEWS section (10 articles per page, in order).
-    const moreDbArticles = dbArticles.slice(5).map((art) => ({
+    const moreDbArticles = dbArticles.slice(7).map((art) => ({
       id: art.id,
       slug: art.slug,
       date: art.time || 'Recent',
@@ -309,18 +309,23 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       {/* 5. Second Advertisement Banner */}
       <AdBanner slotId="category-banner-1" type="placeholder" sizeText="1000 x 350" />
 
-      {/* 6. Section 2: KEEPING TABS > matching Image 2 */}
+      {/* 6. Section 2: 2-Card Row (6th & 7th slots) */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full">
-        {/* Section Header */}
-        <div className="border-t-2 border-neutral-900 pt-2.5 mb-6 flex items-center justify-between">
-          <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase flex items-center">
-            KEEPING TABS <ChevronRight className="w-3.5 h-3.5 ml-0.5 stroke-[3]" />
-          </h2>
-        </div>
-
         {/* 2-Card Row */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {keepingTabsCards.map((card) => (
+          {(dbArticles.length > 5
+            ? [
+                ...dbArticles.slice(5, 7).map((a) => ({
+                  id: String(a.id),
+                  slug: a.slug,
+                  title: a.title,
+                  summary: a.summary || a.cardSummary || '',
+                  imageUrl: a.imageUrl || '/hero-lead.jpg',
+                })),
+                ...keepingTabsCards,
+              ].slice(0, 2)
+            : keepingTabsCards
+          ).map((card) => (
             <article key={card.id} onClick={() => navigateToArticle(card)} className="group cursor-pointer flex flex-col">
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-100 mb-3 rounded-xs shadow-2xs">
                 <Image
@@ -412,148 +417,6 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       {/* 8. Third Advertisement Banner */}
       <AdBanner slotId="category-banner-2" type="placeholder" sizeText="1000 x 350" />
 
-      {/* 9. Section 4: WATCH Video Hero matching Image 5 slice 2-3 */}
-      <section className="bg-neutral-950 text-white py-10 my-4">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16">
-          <div className="border-t border-neutral-800 pt-3 mb-6">
-            <h2 className="text-xs sm:text-[13px] font-black text-neutral-300 tracking-wider uppercase">
-              WATCH
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Main Featured Video */}
-            <div className="lg:col-span-8">
-              <div
-                onClick={() =>
-                  setActiveVideo({
-                    id: 'vid-driverless',
-                    title: 'Autonomous vehicles: Are they ready for real city streets?',
-                    summary: 'BBC tech reporters test self-driving vehicles in heavy traffic scenarios.',
-                    time: '14 mins',
-                    category: 'Technology',
-                    imageUrl: '/watch-tvs.jpg',
-                    isVideo: true,
-                    videoDuration: '14 mins'
-                  })
-                }
-                className="relative aspect-video w-full bg-neutral-900 rounded-xs overflow-hidden cursor-pointer group shadow-2xl"
-              >
-                <Image
-                  src="/watch-tvs.jpg"
-                  alt="Driverless Cars Tech Feature"
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-center justify-center">
-                  <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center group-hover:scale-110 group-hover:bg-red-600 transition-all duration-300">
-                    <Play className="w-7 h-7 text-white fill-white ml-1" />
-                  </div>
-                </div>
-                <div className="absolute bottom-4 left-4 right-4">
-                  <span className="bg-red-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-xs uppercase tracking-wider inline-block mb-1.5">
-                    14 MINS
-                  </span>
-                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-white group-hover:underline leading-snug">
-                    Autonomous vehicles: Are they ready for real city streets?
-                  </h3>
-                </div>
-              </div>
-            </div>
-
-            {/* Video Playlist Sidebar */}
-            <div className="lg:col-span-4 flex flex-col space-y-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-400 pb-2 border-b border-neutral-800">
-                Latest Tech Episodes
-              </h4>
-              {[
-                { id: 'ic-2', title: "Inside the sovereign data centres powering AI models", duration: "8 mins", image: "/tech-missed-2.jpg" },
-                { id: 'ic-3', title: "The smart glasses with no cameras attached", duration: "11 mins", image: "/tech-missed-3.jpg" },
-                { id: 'kt-1', title: "Could AI truly become self-conscious?", duration: "16 mins", image: "/tech-tabs-1.jpg" }
-              ].map((item, idx) => (
-                <div
-                  key={idx}
-                  onClick={() => navigateToArticle(item)}
-                  className="flex items-center space-x-3 cursor-pointer group hover:bg-neutral-900 p-2 rounded transition"
-                >
-                  <div className="relative w-24 h-16 flex-shrink-0 bg-neutral-800 rounded-xs overflow-hidden">
-                    <Image src={item.image} alt={item.title} fill className="object-cover" />
-                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                      <Play className="w-4 h-4 text-white fill-white" />
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-neutral-400 font-bold block">{item.duration}</span>
-                    <h5 className="font-serif font-bold text-xs sm:text-sm text-neutral-100 group-hover:underline line-clamp-2">
-                      {item.title}
-                    </h5>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 10. Sponsored MarketViews Grid matching Image 4 bottom */}
-      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-6 w-full">
-        <div className="flex items-center justify-between border-t border-neutral-300 pt-3 mb-4">
-          <span className="text-[10px] font-sans font-bold uppercase tracking-wider text-neutral-500">
-            SPONSORED LINKS
-          </span>
-          <span className="text-[10px] font-sans font-medium uppercase tracking-[0.15em] text-[#7e7e7e]">
-            ADVERTISEMENT BY DIANOMI
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-          {sponsoredDianomi1.map((item) => (
-            <div key={item.id} className="cursor-pointer group flex flex-col">
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-100 rounded-xs mb-2">
-                <Image src={item.imageUrl} alt={item.title} fill className="object-cover group-hover:scale-105 transition" />
-              </div>
-              <h5 className="font-serif font-bold text-xs text-neutral-900 group-hover:underline line-clamp-2 leading-snug">
-                {item.title}
-              </h5>
-              <span className="text-[10px] text-neutral-500 mt-1">{item.source}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 11. Section 5: IN CASE YOU MISSED IT matching Image 4 */}
-      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full">
-        <div className="border-t-2 border-neutral-900 pt-2.5 mb-6">
-          <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase">
-            IN CASE YOU MISSED IT
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {inCaseYouMissedItCards.map((card) => (
-            <article key={card.id} onClick={() => navigateToArticle(card)} className="group cursor-pointer flex flex-col">
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-100 mb-3 rounded-xs shadow-2xs">
-                <Image
-                  src={resolveMediaUrl(card.imageUrl, '/hero-lead.jpg')}
-                  alt={card.title}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
-              <h3 className="font-serif font-bold text-base sm:text-[17px] text-neutral-900 group-hover:underline leading-snug line-clamp-2 sm:line-clamp-3">
-                {card.title}
-              </h3>
-              <p className="font-serif text-[12.5px] text-neutral-600 mt-2 leading-relaxed line-clamp-2 sm:line-clamp-3">
-                {card.summary}
-              </p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* 12. Fourth Advertisement Banner */}
-      <AdBanner slotId="category-banner-3" type="placeholder" sizeText="1000 x 350" />
-
       {/* 13. Section 6: MORE [CATEGORY] (10 articles per page, centered pagination with next arrow) */}
       <section ref={moreTechRef} className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full scroll-mt-20">
         <div className="border-t-2 border-neutral-900 pt-2.5 mb-6">
@@ -570,12 +433,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
               onClick={() => navigateToArticle(article)}
               className="flex flex-col sm:flex-row items-start justify-between py-5 border-b border-neutral-200 group cursor-pointer first:pt-0"
             >
-              {/* Left Column: Date */}
-              <div className="w-full sm:w-28 md:w-32 flex-shrink-0 text-xs text-neutral-500 font-sans sm:text-right pr-4 mb-1.5 sm:mb-0">
-                {article.date}
-              </div>
-
-              {/* Middle Column: Title & Description */}
+              {/* Left-aligned Title, Description, and Date below */}
               <div className="flex-1 pr-4 sm:pr-8">
                 <h3 className="font-serif font-bold text-lg sm:text-[19px] md:text-[20px] text-neutral-900 leading-snug group-hover:underline line-clamp-2 sm:line-clamp-3">
                   {article.title}
@@ -583,6 +441,9 @@ export default function CategoryPage({ params }: CategoryPageProps) {
                 <p className="font-serif text-[13px] sm:text-[13.5px] text-neutral-600 mt-1.5 leading-relaxed line-clamp-2 sm:line-clamp-3">
                   {article.summary}
                 </p>
+                <div className="text-xs text-neutral-500 font-sans mt-2">
+                  {article.date}
+                </div>
               </div>
 
               {/* Right Column: Landscape Image */}
