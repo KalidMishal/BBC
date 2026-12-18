@@ -50,7 +50,7 @@ export default function SignInModal({
         const res = await registerApi(email, password, fullName || undefined);
         saveAuthSession(res.token, res.user);
         setSuccessMessage(
-          `Account created for ${res.user?.email || email}! Welcome to BBC.`
+          `Account created for ${res.user?.email || email}! Welcome to WSN.`
         );
         setTimeout(() => {
           setSuccessMessage(null);
@@ -120,8 +120,8 @@ export default function SignInModal({
         <div className="p-6 sm:p-8 space-y-5">
           <h2 className="text-2xl font-black text-neutral-900">
             {mode === 'login'
-              ? 'Sign in with your BBC Account'
-              : 'Create your BBC Account'}
+              ? 'Sign in with your WSN Account'
+              : 'Create your WSN Account'}
           </h2>
           <p className="text-xs text-neutral-600">
             Save articles for later, manage your reading feed, or sign in to the editorial desk.
@@ -223,8 +223,8 @@ export default function SignInModal({
           <div className="pt-4 border-t border-neutral-200 text-center space-y-2">
             <p className="text-xs text-neutral-600">
               {mode === 'login'
-                ? "Don't have a BBC account?"
-                : 'Already have a BBC account?'}
+                ? "Don't have a WSN account?"
+                : 'Already have a WSN account?'}
             </p>
             <div className="flex items-center justify-center gap-4">
               <button

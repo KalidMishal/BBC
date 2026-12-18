@@ -12,6 +12,7 @@ import UsersTab from './UsersTab';
 import InquiriesTab from './InquiriesTab';
 import LeadershipTab from './LeadershipTab';
 import ContributorFormTab from './ContributorFormTab';
+import ShortsReelsTab from './ShortsReelsTab';
 import ManageAdsTab from './ManageAdsTab';
 import { API_BASE_URL, resolveMediaUrl } from '../../../lib/api';
 import {
@@ -1097,6 +1098,9 @@ function AdminDashboardContent() {
           {/* CONTRIBUTOR FORM TAB */}
           {activeTab === 'contributorForm' && <ContributorFormTab />}
 
+          {/* SHORTS & REELS TAB */}
+          {activeTab === 'shortsReels' && <ShortsReelsTab />}
+
           {/* MANAGE ADS TAB */}
           {activeTab === 'manageAds' && <ManageAdsTab />}
 
@@ -1112,6 +1116,7 @@ function AdminDashboardContent() {
             activeTab !== 'users' &&
             activeTab !== 'leadership' &&
             activeTab !== 'contributorForm' &&
+            activeTab !== 'shortsReels' &&
             activeTab !== 'manageAds' &&
             activeTab !== 'advertiseLeads' &&
             activeTab !== 'contactSubmissions' && (
