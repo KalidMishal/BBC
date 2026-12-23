@@ -199,14 +199,11 @@ export default function ArticleDetailPage() {
         imageUrl: resolveMediaUrl(item.imageUrl, '/hero-lead.jpg'),
       }));
     }
-    if (isSerbiaFallback) {
-      return STATIC_SERBIA_MORE.map((item) => ({
-        ...item,
-        slug: "How-a-movement-of-students-brought-down-Serbia's-Vučić",
-      }));
-    }
-    return [];
-  }, [moreFromDb, isSerbiaFallback]);
+    return STATIC_SERBIA_MORE.map((item) => ({
+      ...item,
+      slug: "How-a-movement-of-students-brought-down-Serbia's-Vučić",
+    }));
+  }, [moreFromDb]);
 
   const totalMorePages = Math.max(
     1,
