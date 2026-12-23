@@ -541,10 +541,6 @@ export default function ArticleDetailPage() {
                 onClick={() => handleNavigateArticle(moreItem.slug || moreItem.id)}
                 className="flex flex-col sm:flex-row items-start justify-between py-5 border-b border-neutral-200 group cursor-pointer first:pt-0"
               >
-                <div className="w-full sm:w-28 md:w-32 flex-shrink-0 text-xs text-neutral-500 font-sans sm:text-right pr-4 mb-1.5 sm:mb-0">
-                  {moreItem.date}
-                </div>
-
                 <div className="flex-1 pr-4 sm:pr-8">
                   <h3 className="font-serif font-bold text-lg sm:text-[19px] md:text-[20px] text-neutral-900 leading-snug group-hover:underline line-clamp-2 sm:line-clamp-3">
                     {moreItem.title}
@@ -552,6 +548,9 @@ export default function ArticleDetailPage() {
                   <p className="font-serif text-[13px] sm:text-[13.5px] text-neutral-600 mt-1.5 leading-relaxed line-clamp-2 sm:line-clamp-3">
                     {moreItem.summary}
                   </p>
+                  <div className="text-xs text-neutral-500 font-sans mt-2">
+                    {moreItem.date}
+                  </div>
                 </div>
 
                 <div className="relative w-full sm:w-44 md:w-48 lg:w-52 aspect-[16/10] flex-shrink-0 overflow-hidden bg-neutral-100 rounded-xs mt-3 sm:mt-0 shadow-2xs">
