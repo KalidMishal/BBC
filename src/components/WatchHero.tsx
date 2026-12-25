@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Play, Pause } from 'lucide-react';
 import { watchHeroCinema } from '../data/bbcData';
@@ -11,6 +11,7 @@ export type WatchVideoItem = Article & { videoUrl?: string };
 interface WatchHeroProps {
   onVideoClick?: (video: WatchVideoItem) => void;
   feature?: WatchVideoItem;
+  defaultFirstSlot?: WatchVideoItem | null;
   selectedVideo?: WatchVideoItem | null;
 }
 
@@ -23,13 +24,19 @@ function extractYouTubeId(url?: string): string | null {
 export default function WatchHero({
   onVideoClick,
   feature = watchHeroCinema,
+  defaultFirstSlot,
   selectedVideo,
 }: WatchHeroProps) {
-  const activeFeature = selectedVideo || feature;
+  const activeFeature = selectedVideo || defaultFirstSlot || feature;
+  const [hasStarted, setHasStarted] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
+  // When a user clicks any slot (2nd..5th or 1st) in Recent Videos, start playing it
   useEffect(() => {
     if (selectedVideo) {
+      setHasStarted(true);
       setIsPlaying(true);
     }
   }, [selectedVideo]);
@@ -38,10 +45,35 @@ export default function WatchHero({
 
   const handlePlayToggle = (e?: React.MouseEvent) => {
     e?.stopPropagation();
-    if (activeFeature.videoUrl) {
-      setIsPlaying((prev) => !prev);
-    } else {
+    if (!activeFeature.videoUrl) {
       onVideoClick?.(activeFeature);
+      return;
+    }
+
+    if (!hasStarted) {
+      setHasStarted(true);
+      setIsPlaying(true);
+      return;
+    }
+
+    const nextPlaying = !isPlaying;
+    setIsPlaying(nextPlaying);
+
+    if (ytId && iframeRef.current?.contentWindow) {
+      iframeRef.current.contentWindow.postMessage(
+        JSON.stringify({
+          event: 'command',
+          func: nextPlaying ? 'playVideo' : 'pauseVideo',
+          args: [],
+        }),
+        '*'
+      );
+    } else if (videoRef.current) {
+      if (nextPlaying) {
+        videoRef.current.play().catch(() => {});
+      } else {
+        videoRef.current.pause();
+      }
     }
   };
 
@@ -62,13 +94,15 @@ export default function WatchHero({
         <div
           className="md:col-span-8 relative aspect-[16/9] w-full overflow-hidden bg-neutral-900"
           onClick={(e) => {
-            if (isPlaying && activeFeature.videoUrl) e.stopPropagation();
+            if (hasStarted && activeFeature.videoUrl) e.stopPropagation();
           }}
         >
-          {isPlaying && activeFeature.videoUrl ? (
+          {hasStarted && activeFeature.videoUrl ? (
             ytId ? (
               <iframe
-                src={`https://www.youtube.com/embed/${ytId}?autoplay=1&controls=1&rel=0`}
+                ref={iframeRef}
+                key={ytId}
+                src={`https://www.youtube.com/embed/${ytId}?autoplay=1&controls=1&rel=0&enablejsapi=1`}
                 title={activeFeature.title}
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
@@ -76,9 +110,13 @@ export default function WatchHero({
               />
             ) : (
               <video
+                ref={videoRef}
+                key={activeFeature.videoUrl}
                 src={activeFeature.videoUrl}
                 controls
                 autoPlay
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
                 className="w-full h-full object-cover"
               />
             )

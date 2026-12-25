@@ -10,12 +10,14 @@ import { API_BASE_URL, resolveMediaUrl } from '../lib/api';
 interface RecentVideosSectionProps {
   onVideoClick?: (video: Article & { videoUrl?: string }) => void;
   onArticleClick?: (article: Article) => void;
+  onFirstSlotLoaded?: (video: Article & { videoUrl?: string }) => void;
   videos?: VideoCardItem[];
 }
 
 export default function RecentVideosSection({
   onVideoClick,
   onArticleClick,
+  onFirstSlotLoaded,
   videos = recentVideosList
 }: RecentVideosSectionProps) {
   const [adminSlots, setAdminSlots] = useState<any[]>([]);
@@ -26,6 +28,19 @@ export default function RecentVideosSection({
       .then((data) => {
         if (data?.success && Array.isArray(data.shorts)) {
           setAdminSlots(data.shorts);
+          const slot1 = data.shorts.find((s: any) => Number(s.slot_number) === 1);
+          if (slot1 && onFirstSlotLoaded) {
+            onFirstSlotLoaded({
+              id: 'short-slot-1',
+              title: slot1.title || '',
+              summary: slot1.subheading || '',
+              category: slot1.platform || '',
+              time: slot1.duration || '',
+              imageUrl: slot1.thumbnail_url ? resolveMediaUrl(slot1.thumbnail_url) : '/watch-snake-macro.jpg',
+              videoUrl: slot1.video_url || undefined,
+              isVideo: true,
+            });
+          }
         }
       })
       .catch(() => {});
