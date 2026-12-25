@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { API_BASE_URL, resolveMediaUrl } from '@/lib/api';
+import { authHeaders } from '@/lib/auth';
 
 interface ShortReel {
   id: number;
@@ -55,16 +56,9 @@ export default function ShortsReelsTab() {
       const formData = new FormData();
       formData.append('folder', 'misc');
       formData.append('file', file, file.name);
-      const token =
-        typeof window !== 'undefined'
-          ? localStorage.getItem('bbc_auth_token') || localStorage.getItem('token')
-          : null;
-      const headers: Record<string, string> = {};
-      if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch(`${API_BASE_URL}/upload`, {
         method: 'POST',
-        headers,
-        credentials: 'include',
+        headers: authHeaders(),
         body: formData,
       });
       const data = await res.json();
