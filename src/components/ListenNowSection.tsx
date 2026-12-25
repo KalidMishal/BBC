@@ -187,7 +187,7 @@ export default function ListenNowSection({
             }}
           >
             <Image
-              src="/listen-mic-only.jpg"
+              src={activeFeatured.imageUrl || '/listen-mic-only.jpg'}
               alt={activeFeatured.title}
               fill
               className="object-cover object-right opacity-95 group-hover:opacity-100 transition-opacity"
