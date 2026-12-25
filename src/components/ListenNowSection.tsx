@@ -135,7 +135,7 @@ export default function ListenNowSection({
       <div className="grid grid-cols-1 lg:grid-cols-[49.5%_1fr] gap-7 lg:gap-7 xl:gap-8 items-stretch">
         {/* Left Column: Featured Podcast Card matching media_1794331118729_0d3af247.jpg */}
         <div
-          onClick={() => onPlayPodcast?.(featuredPodcast)}
+          onClick={() => onPlayPodcast?.(activeFeatured)}
           className="bg-gradient-to-br from-[#1f2023] via-[#1b1b1e] to-[#161618] text-white p-7 sm:p-10 xl:p-11 2xl:p-13 flex flex-col justify-between group cursor-pointer relative overflow-hidden min-h-[360px] sm:min-h-[410px] lg:min-h-[395px] xl:min-h-[455px] 2xl:min-h-[510px]"
         >
           <div className="relative z-10 max-w-[295px] sm:max-w-[355px] xl:max-w-[375px] 2xl:max-w-[405px]">
@@ -143,7 +143,7 @@ export default function ListenNowSection({
               {featuredPodcast.category}
             </div>
             <h3 className="font-sans font-extrabold text-[38px] sm:text-[44px] lg:text-[42px] xl:text-[51px] 2xl:text-[59px] leading-[1.08] tracking-[-0.02em] text-white group-hover:underline line-clamp-3">
-              {featuredPodcast.title}
+              {activeFeatured.title}
             </h3>
             {featuredPodcast.summary && (
               <p className="font-sans font-normal text-[16.5px] sm:text-[18.5px] xl:text-[20.5px] 2xl:text-[22.5px] text-[#e2e2e2] leading-[1.42] mt-4 sm:mt-5 2xl:mt-6 max-w-[285px] sm:max-w-[345px] xl:max-w-[360px] 2xl:max-w-[395px] line-clamp-3">
@@ -159,10 +159,10 @@ export default function ListenNowSection({
             <div className="font-sans text-[16.5px] sm:text-[18px] xl:text-[19.5px] 2xl:text-[21.5px] text-white flex flex-wrap items-center gap-3">
               <span className="font-extrabold">Listen Now</span>
               <span className="text-neutral-400 font-light">|</span>
-              <span className="font-normal text-neutral-200">{featuredPodcast.episodeDuration || '27 mins'}</span>
+              <span className="font-normal text-neutral-200">{activeFeatured.episodeDuration || '27 mins'}</span>
               <button
                 type="button"
-                onClick={(e) => handleToggleSave(e, featuredPodcast)}
+                onClick={(e) => handleToggleSave(e, activeFeatured)}
                 aria-label={isFeaturedSaved ? 'Remove podcast from saved' : 'Save podcast'}
                 className={`ml-1 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
                   isFeaturedSaved
@@ -186,7 +186,7 @@ export default function ListenNowSection({
           >
             <Image
               src="/listen-mic-only.jpg"
-              alt={featuredPodcast.title}
+              alt={activeFeatured.title}
               fill
               className="object-cover object-right opacity-95 group-hover:opacity-100 transition-opacity"
             />
@@ -195,7 +195,7 @@ export default function ListenNowSection({
 
         {/* Right Column: 3 Stacked Episodes aligned top-to-bottom with Featured Card */}
         <div className="flex flex-col justify-between gap-6 lg:gap-4">
-          {episodes.map((ep) => (
+          {activeEpisodes.map((ep) => (
             <article
               key={ep.id}
               onClick={() => onPlayPodcast?.(ep)}
