@@ -30,7 +30,7 @@ export default function ListenNowSection({
   const [adminPodcasts, setAdminPodcasts] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/podcasts`)
+    fetch(`${API_BASE_URL}/podcast-slots`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.success && Array.isArray(data.podcasts)) {
