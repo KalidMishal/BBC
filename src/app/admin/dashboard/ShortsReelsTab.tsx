@@ -92,6 +92,8 @@ export default function ShortsReelsTab() {
 
   const [toastMessage, setToastMessage] = useState('');
   const formRef = useRef<HTMLDivElement>(null);
+  const videoThumbInputRef = useRef<HTMLInputElement>(null);
+  const podThumbInputRef = useRef<HTMLInputElement>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -170,6 +172,7 @@ export default function ShortsReelsTab() {
     setDuration('');
     setStatus('Active');
     setEditingSlot(null);
+    if (videoThumbInputRef.current) videoThumbInputRef.current.value = '';
   };
 
   const handleSaveVideo = async (e: React.FormEvent) => {
@@ -213,6 +216,7 @@ export default function ShortsReelsTab() {
   const handleEditVideoSlot = (slotNum: number, existing?: ShortReel) => {
     setSlotNumber(slotNum);
     setEditingSlot(slotNum);
+    if (videoThumbInputRef.current) videoThumbInputRef.current.value = '';
     if (existing) {
       setPlatform(existing.platform || 'YouTube Shorts');
       setVideoUrl(existing.video_url || '');
@@ -257,6 +261,7 @@ export default function ShortsReelsTab() {
     setPodDuration('');
     setPodStatus('Active');
     setEditingPodSlot(null);
+    if (podThumbInputRef.current) podThumbInputRef.current.value = '';
   };
 
   const handleSavePodcast = async (e: React.FormEvent) => {
@@ -300,6 +305,7 @@ export default function ShortsReelsTab() {
   const handleEditPodcastSlot = (slotNum: number, existing?: PodcastSlot) => {
     setPodSlotNumber(slotNum);
     setEditingPodSlot(slotNum);
+    if (podThumbInputRef.current) podThumbInputRef.current.value = '';
     if (existing) {
       setPodPlatform(existing.platform || 'Apple Podcasts');
       setPodUrl(existing.audio_url || '');
@@ -517,6 +523,7 @@ export default function ShortsReelsTab() {
                     OR UPLOAD CUSTOM THUMBNAIL
                   </label>
                   <input
+                    ref={videoThumbInputRef}
                     type="file"
                     accept="image/*"
                     disabled={uploadingThumb}
@@ -699,6 +706,7 @@ export default function ShortsReelsTab() {
                     OR UPLOAD CUSTOM THUMBNAIL
                   </label>
                   <input
+                    ref={podThumbInputRef}
                     type="file"
                     accept="image/*"
                     disabled={uploadingThumb}
