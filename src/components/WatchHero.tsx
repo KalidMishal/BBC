@@ -30,6 +30,24 @@ function extractRumbleEmbedUrl(url?: string): string | null {
   return match ? `https://rumble.com/embed/${match[1]}/?pub=4` : null;
 }
 
+function extractInstagramEmbedUrl(url?: string): string | null {
+  if (!url || !url.toLowerCase().includes('instagram.com')) return null;
+  const match = url.match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+  return match ? `https://www.instagram.com/reel/${match[1]}/embed` : null;
+}
+
+function extractFacebookEmbedUrl(url?: string): string | null {
+  if (!url) return null;
+  const lower = url.toLowerCase();
+  if (!lower.includes('facebook.com') && !lower.includes('fb.watch')) return null;
+  return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=1`;
+}
+
+function isDirectVideoFile(url?: string): boolean {
+  if (!url) return false;
+  return /\.(mp4|webm|ogg)(\?.*)?$/i.test(url.trim());
+}
+
 export default function WatchHero({
   onVideoClick,
   feature = watchHeroCinema,
@@ -52,6 +70,9 @@ export default function WatchHero({
 
   const ytId = extractYouTubeId(activeFeature.videoUrl);
   const rumbleEmbedUrl = extractRumbleEmbedUrl(activeFeature.videoUrl);
+  const instagramEmbedUrl = extractInstagramEmbedUrl(activeFeature.videoUrl);
+  const facebookEmbedUrl = extractFacebookEmbedUrl(activeFeature.videoUrl);
+  const directVideo = isDirectVideoFile(activeFeature.videoUrl);
 
   const handlePlayToggle = (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -107,7 +128,7 @@ export default function WatchHero({
             if (hasStarted && activeFeature.videoUrl) e.stopPropagation();
           }}
         >
-          {hasStarted && activeFeature.videoUrl ? (
+          {hasStarted && activeFeature.videoUrl && (ytId || rumbleEmbedUrl || instagramEmbedUrl || facebookEmbedUrl || directVideo) ? (
             ytId ? (
               <iframe
                 ref={iframeRef}
@@ -122,6 +143,24 @@ export default function WatchHero({
               <iframe
                 key={rumbleEmbedUrl}
                 src={rumbleEmbedUrl}
+                title={activeFeature.title}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
+            ) : instagramEmbedUrl ? (
+              <iframe
+                key={instagramEmbedUrl}
+                src={instagramEmbedUrl}
+                title={activeFeature.title}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="w-full h-full border-0 bg-white"
+              />
+            ) : facebookEmbedUrl ? (
+              <iframe
+                key={facebookEmbedUrl}
+                src={facebookEmbedUrl}
                 title={activeFeature.title}
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
