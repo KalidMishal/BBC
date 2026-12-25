@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bookmark, Play } from 'lucide-react';
+import { Bookmark, Play, Pause } from 'lucide-react';
 import {
   listenNowFeaturedPodcast,
   listenNowEpisodes
@@ -14,14 +14,39 @@ import { API_BASE_URL, resolveMediaUrl } from '../lib/api';
 import { fetchSavedPodcasts, toggleSavedPodcast } from '../lib/savedPodcasts';
 import { PodcastItem } from '../types';
 
+function formatPodcastDuration(raw?: string): string {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const secs = Number(trimmed);
+    if (secs >= 60) {
+      const mins = Math.round(secs / 60);
+      return `${mins} ${mins === 1 ? 'Minute' : 'Minutes'}`;
+    }
+    return `${secs} ${secs === 1 ? 'Second' : 'Seconds'}`;
+  }
+  const mmss = trimmed.match(/^(\d+):(\d{1,2})$/);
+  if (mmss) {
+    const mins = Number(mmss[1]);
+    const secs = Number(mmss[2]);
+    if (mins === 0) return `${secs} ${secs === 1 ? 'Second' : 'Seconds'}`;
+    return `${mins} ${mins === 1 ? 'Minute' : 'Minutes'}`;
+  }
+  return trimmed;
+}
+
 interface ListenNowSectionProps {
   onPlayPodcast?: (podcast: PodcastItem) => void;
+  onStopPodcast?: () => void;
+  activePodcastId?: string | null;
   featuredPodcast?: PodcastItem;
   episodes?: PodcastItem[];
 }
 
 export default function ListenNowSection({
   onPlayPodcast,
+  onStopPodcast,
+  activePodcastId,
   featuredPodcast = listenNowFeaturedPodcast,
   episodes = listenNowEpisodes
 }: ListenNowSectionProps) {
@@ -87,7 +112,7 @@ export default function ListenNowSection({
         subtitle: slot1.subheading || featuredPodcast.subtitle,
         badge: slot1.platform || featuredPodcast.badge,
         category: slot1.platform || featuredPodcast.category,
-        episodeDuration: slot1.duration || featuredPodcast.episodeDuration,
+        episodeDuration: formatPodcastDuration(slot1.duration) || featuredPodcast.episodeDuration,
         imageUrl: slot1.thumbnail_url ? resolveMediaUrl(slot1.thumbnail_url) : featuredPodcast.imageUrl,
         audioUrl: slot1.audio_url || undefined,
       } as PodcastItem & { audioUrl?: string }
@@ -103,7 +128,7 @@ export default function ListenNowSection({
       title: slotItem.title || fallback.title,
       badge: slotItem.platform || fallback.badge,
       category: slotItem.platform || fallback.category,
-      episodeDuration: slotItem.duration || fallback.episodeDuration,
+      episodeDuration: formatPodcastDuration(slotItem.duration) || fallback.episodeDuration,
       imageUrl: slotItem.thumbnail_url ? resolveMediaUrl(slotItem.thumbnail_url) : fallback.imageUrl,
       audioUrl: slotItem.audio_url || undefined,
     } as PodcastItem & { audioUrl?: string };
@@ -216,9 +241,25 @@ export default function ListenNowSection({
                 </div>
               )}
 
-              <div className="w-9 h-9 xl:w-10 xl:h-10 2xl:w-[40px] 2xl:h-[40px] rounded-full border border-neutral-800 flex items-center justify-center shrink-0 group-hover:bg-neutral-100 transition-colors">
-                <Play className="w-3.5 h-3.5 xl:w-4 xl:h-4 fill-neutral-900 text-neutral-900 ml-0.5" />
-              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (activePodcastId === ep.id && onStopPodcast) {
+                    onStopPodcast();
+                  } else {
+                    onPlayPodcast?.(ep);
+                  }
+                }}
+                aria-label={activePodcastId === ep.id ? 'Stop podcast' : 'Play podcast'}
+                className="w-9 h-9 xl:w-10 xl:h-10 2xl:w-[40px] 2xl:h-[40px] rounded-full border border-neutral-800 flex items-center justify-center shrink-0 group-hover:bg-neutral-100 transition-colors cursor-pointer"
+              >
+                {activePodcastId === ep.id ? (
+                  <Pause className="w-3.5 h-3.5 xl:w-4 xl:h-4 fill-neutral-900 text-neutral-900" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 xl:w-4 xl:h-4 fill-neutral-900 text-neutral-900 ml-0.5" />
+                )}
+              </button>
 
               <div className="flex flex-col justify-center min-w-0">
                 <div className="font-sans font-bold text-[12.5px] sm:text-[13.5px] xl:text-[14px] 2xl:text-[15.5px] text-[#666666] uppercase tracking-wider mb-1 2xl:mb-1.5">
