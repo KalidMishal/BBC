@@ -144,14 +144,14 @@ export default function ListenNowSection({
         >
           <div className="relative z-10 max-w-[295px] sm:max-w-[355px] xl:max-w-[375px] 2xl:max-w-[405px]">
             <div className="font-sans font-bold text-[13px] sm:text-[14px] xl:text-[15.5px] 2xl:text-[17px] text-[#d4d4d4] uppercase tracking-[0.14em] mb-3.5 sm:mb-4 2xl:mb-5">
-              {featuredPodcast.category}
+              {activeFeatured.category}
             </div>
             <h3 className="font-sans font-extrabold text-[38px] sm:text-[44px] lg:text-[42px] xl:text-[51px] 2xl:text-[59px] leading-[1.08] tracking-[-0.02em] text-white group-hover:underline line-clamp-3">
               {activeFeatured.title}
             </h3>
-            {featuredPodcast.summary && (
+            {(activeFeatured.subtitle || activeFeatured.summary) && (
               <p className="font-sans font-normal text-[16.5px] sm:text-[18.5px] xl:text-[20.5px] 2xl:text-[22.5px] text-[#e2e2e2] leading-[1.42] mt-4 sm:mt-5 2xl:mt-6 max-w-[285px] sm:max-w-[345px] xl:max-w-[360px] 2xl:max-w-[395px] line-clamp-3">
-                {featuredPodcast.summary}
+                {activeFeatured.subtitle || activeFeatured.summary}
               </p>
             )}
           </div>
