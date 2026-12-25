@@ -55,19 +55,41 @@ export default function RecentVideosSection({
       }
     }
   }
+function formatVideoDurationLabel(raw?: string): string {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const secs = Number(trimmed);
+    if (secs >= 60) {
+      const mins = Math.round(secs / 60);
+      return `${mins} ${mins === 1 ? 'Minute' : 'Minutes'}`;
+    }
+    return `${secs} ${secs === 1 ? 'Second' : 'Seconds'}`;
+  }
+  const mmss = trimmed.match(/^(\d+):(\d{1,2})$/);
+  if (mmss) {
+    const mins = Number(mmss[1]);
+    const secs = Number(mmss[2]);
+    if (mins === 0) return `${secs} ${secs === 1 ? 'Second' : 'Seconds'}`;
+    return `${mins} ${mins === 1 ? 'Minute' : 'Minutes'}`;
+  }
+  return trimmed;
+}
+
   const baseFive = candidateVideos.slice(0, 5);
   const displayedVideos = baseFive.map((fallback, idx) => {
     const slotNum = idx + 1;
     const adminItem = adminSlots.find((s) => Number(s.slot_number) === slotNum);
     if (!adminItem) return fallback;
+    const formattedDuration = formatVideoDurationLabel(adminItem.duration);
     return {
       ...fallback,
       id: `short-slot-${slotNum}`,
       title: adminItem.title || fallback.title,
       summary: adminItem.subheading || fallback.summary,
       category: adminItem.platform || fallback.category,
-      time: adminItem.duration || fallback.time,
-      duration: adminItem.duration || fallback.duration,
+      time: formattedDuration || fallback.time,
+      duration: formattedDuration || fallback.duration,
       imageUrl: adminItem.thumbnail_url ? resolveMediaUrl(adminItem.thumbnail_url) : fallback.imageUrl,
       videoUrl: adminItem.video_url || undefined,
       isVideo: true,

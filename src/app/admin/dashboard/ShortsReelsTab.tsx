@@ -27,7 +27,7 @@ interface PodcastSlot {
   status: string;
 }
 
-const VIDEO_PLATFORMS = ['YouTube Shorts', 'Instagram Reels', 'TikTok', 'Custom MP4'];
+const VIDEO_PLATFORMS = ['YouTube Shorts', 'Rumble Video', 'Instagram Reel', 'Facebook Reel'];
 const PODCAST_PLATFORMS = ['Apple Podcasts', 'Spotify'];
 
 export default function ShortsReelsTab() {
@@ -314,12 +314,12 @@ export default function ShortsReelsTab() {
     const lower = val.toLowerCase();
     if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
       setPlatform('YouTube Shorts');
+    } else if (lower.includes('rumble.com')) {
+      setPlatform('Rumble Video');
     } else if (lower.includes('instagram.com')) {
-      setPlatform('Instagram Reels');
-    } else if (lower.includes('tiktok.com')) {
-      setPlatform('TikTok');
-    } else if (lower.endsWith('.mp4') || lower.endsWith('.webm')) {
-      setPlatform('Custom MP4');
+      setPlatform('Instagram Reel');
+    } else if (lower.includes('facebook.com') || lower.includes('fb.watch')) {
+      setPlatform('Facebook Reel');
     }
     if (/^https?:\/\/.+\..+/i.test(val.trim())) {
       fetchVideoMeta(val.trim());
