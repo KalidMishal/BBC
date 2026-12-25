@@ -40,6 +40,7 @@ export default function BBCCloneHomePage() {
   const [isSignInOpen, setIsSignInOpen] = useState(false);
   const [activeArticle, setActiveArticle] = useState<Article | null>(null);
   const [activeVideo, setActiveVideo] = useState<Article | null>(null);
+  const [selectedWatchVideo, setSelectedWatchVideo] = useState<(Article & { videoUrl?: string }) | null>(null);
   const [activePodcast, setActivePodcast] = useState<PodcastItem | null>(null);
   const [homeData, setHomeData] = useState<HomeDataPayload | null>(null);
 
@@ -128,11 +129,16 @@ export default function BBCCloneHomePage() {
       <WatchHero
         onVideoClick={(video) => setActiveVideo(video)}
         feature={homeData?.watchHeroCinema ?? undefined}
+        selectedVideo={selectedWatchVideo}
       />
 
       {/* 7.5 Recent Videos Section (5 video cards matching Image 1) */}
       <RecentVideosSection
-        onVideoClick={(video) => setActiveVideo(video)}
+        onVideoClick={(video) => {
+          setSelectedWatchVideo(video);
+          const el = document.getElementById('watch-section');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }}
         onArticleClick={handleArticleClick}
         videos={homeData?.recentVideosList?.length ? homeData.recentVideosList : undefined}
       />

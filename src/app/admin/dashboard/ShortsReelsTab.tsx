@@ -301,8 +301,22 @@ export default function ShortsReelsTab() {
     }
   };
 
-  const videoSlots = [1, 2, 3, 4, 5, 6];
+  const videoSlots = [1, 2, 3, 4, 5];
   const podcastSlots = [1, 2, 3, 4];
+
+  const handleVideoUrlChange = (val: string) => {
+    setVideoUrl(val);
+    const lower = val.toLowerCase();
+    if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
+      setPlatform('YouTube Shorts');
+    } else if (lower.includes('instagram.com')) {
+      setPlatform('Instagram Reels');
+    } else if (lower.includes('tiktok.com')) {
+      setPlatform('TikTok');
+    } else if (lower.endsWith('.mp4') || lower.endsWith('.webm')) {
+      setPlatform('Custom MP4');
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -368,7 +382,7 @@ export default function ShortsReelsTab() {
 
               <div>
                 <label className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-                  Target Slot (1 to 6)
+                  Target Slot (1 to 5)
                 </label>
                 <select
                   value={slotNumber}
@@ -408,7 +422,7 @@ export default function ShortsReelsTab() {
                   <input
                     type="url"
                     value={videoUrl}
-                    onChange={(e) => setVideoUrl(e.target.value)}
+                    onChange={(e) => handleVideoUrlChange(e.target.value)}
                     placeholder="https://youtube.com/shorts/..."
                     className="flex-1 h-10 px-3 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
                     required
@@ -728,7 +742,7 @@ export default function ShortsReelsTab() {
         <div className="bg-white border border-slate-200/90 rounded-xl shadow-xs p-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
             <h3 className="text-base font-bold text-[#141414]">
-              Current Shorts &amp; Reels (6 Dedicated Slots)
+              Current Shorts &amp; Reels (5 Dedicated Slots)
             </h3>
             <button
               type="button"

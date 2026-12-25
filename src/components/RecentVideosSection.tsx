@@ -1,14 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { Play } from 'lucide-react';
 import { recentVideosList, VideoCardItem } from '../data/bbcData';
 import { Article } from '../types';
+import { API_BASE_URL, resolveMediaUrl } from '../lib/api';
 
 interface RecentVideosSectionProps {
-  onVideoClick?: (video: Article) => void;
+  onVideoClick?: (video: Article & { videoUrl?: string }) => void;
   onArticleClick?: (article: Article) => void;
   videos?: VideoCardItem[];
 }
@@ -18,7 +18,20 @@ export default function RecentVideosSection({
   onArticleClick,
   videos = recentVideosList
 }: RecentVideosSectionProps) {
-  const candidateVideos: VideoCardItem[] = [...(videos && videos.length > 0 ? videos : [])];
+  const [adminSlots, setAdminSlots] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/shorts-reels`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.shorts)) {
+          setAdminSlots(data.shorts);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const candidateVideos: (VideoCardItem & { videoUrl?: string })[] = [...(videos && videos.length > 0 ? videos : [])];
   if (candidateVideos.length < 5) {
     for (const fallback of recentVideosList) {
       if (!candidateVideos.some((v) => v.id === fallback.id || v.title === fallback.title)) {
@@ -27,7 +40,24 @@ export default function RecentVideosSection({
       }
     }
   }
-  const displayedVideos = candidateVideos.slice(0, 5);
+  const baseFive = candidateVideos.slice(0, 5);
+  const displayedVideos = baseFive.map((fallback, idx) => {
+    const slotNum = idx + 1;
+    const adminItem = adminSlots.find((s) => Number(s.slot_number) === slotNum);
+    if (!adminItem) return fallback;
+    return {
+      ...fallback,
+      id: `short-slot-${slotNum}`,
+      title: adminItem.title || fallback.title,
+      summary: adminItem.subheading || fallback.summary,
+      category: adminItem.platform || fallback.category,
+      time: adminItem.duration || fallback.time,
+      duration: adminItem.duration || fallback.duration,
+      imageUrl: adminItem.thumbnail_url ? resolveMediaUrl(adminItem.thumbnail_url) : fallback.imageUrl,
+      videoUrl: adminItem.video_url || undefined,
+      isVideo: true,
+    };
+  });
 
   return (
     <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-3 pb-8">
@@ -35,7 +65,7 @@ export default function RecentVideosSection({
         Header Row matching media_1794023283220_5d1dfc4e.jpg:
         "Recent Videos" title & subtitle on left, "All Videos →" on right
       */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-5 sm:mb-6 gap-3">
+      <div className="mb-5 sm:mb-6">
         <div>
           <h2 className="font-sans font-bold text-[34px] sm:text-[36px] md:text-[38px] lg:text-[40px] xl:text-[42px] 2xl:text-[44px] text-neutral-950 tracking-tight leading-none">
             Recent Videos
@@ -44,14 +74,6 @@ export default function RecentVideosSection({
             Watch the latest reports, analyses and exclusive coverage from our newsroom.
           </p>
         </div>
-
-        <Link
-          href="/news"
-          className="font-sans font-bold text-[14.5px] sm:text-[15.5px] 2xl:text-[17px] text-neutral-900 hover:text-black hover:underline flex items-center gap-1.5 transition shrink-0 pb-0.5"
-        >
-          All Videos
-          <span className="text-lg font-normal">→</span>
-        </Link>
       </div>
 
       {/* 5 Video Cards Row */}
