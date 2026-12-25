@@ -9,8 +9,25 @@ import { fetchSavedPodcasts, toggleSavedPodcast } from '../lib/savedPodcasts';
 import { PodcastItem } from '../types';
 
 interface AudioPlayerBarProps {
-  podcast: PodcastItem | null;
+  podcast: (PodcastItem & { audioUrl?: string }) | null;
   onClose: () => void;
+}
+
+function getPodcastEmbedUrl(url?: string): { type: 'spotify' | 'apple' | 'audio'; src: string } | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (trimmed.includes('open.spotify.com/')) {
+    const embedSrc = trimmed.replace('open.spotify.com/', 'open.spotify.com/embed/');
+    return { type: 'spotify', src: embedSrc };
+  }
+  if (trimmed.includes('podcasts.apple.com/')) {
+    const embedSrc = trimmed.replace('podcasts.apple.com/', 'embed.podcasts.apple.com/');
+    return { type: 'apple', src: embedSrc };
+  }
+  if (/\.(mp3|wav|ogg|m4a)(\?.*)?$/i.test(trimmed)) {
+    return { type: 'audio', src: trimmed };
+  }
+  return null;
 }
 
 export default function AudioPlayerBar({ podcast, onClose }: AudioPlayerBarProps) {
@@ -54,6 +71,38 @@ export default function AudioPlayerBar({ podcast, onClose }: AudioPlayerBarProps
   }, [isPlaying, podcast]);
 
   if (!podcast) return null;
+
+  const embed = getPodcastEmbedUrl(podcast.audioUrl);
+  if (embed) {
+    return (
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-neutral-950 text-white border-t border-neutral-800 shadow-2xl px-4 py-2.5">
+        <div className="max-w-[1440px] mx-auto flex items-center gap-3">
+          <div className="flex-1 min-w-0">
+            {embed.type === 'audio' ? (
+              <audio src={embed.src} controls autoPlay className="w-full h-10" />
+            ) : (
+              <iframe
+                src={embed.src}
+                width="100%"
+                height={embed.type === 'spotify' ? 80 : 150}
+                allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write; picture-in-picture"
+                className="border-0 rounded-md w-full"
+                title={podcast.title}
+              />
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-neutral-400 hover:text-white p-2 cursor-pointer flex-shrink-0"
+            title="Close Player"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#181818] text-white border-t border-neutral-700 shadow-2xl px-4 py-3">

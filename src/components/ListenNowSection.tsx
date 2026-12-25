@@ -88,7 +88,8 @@ export default function ListenNowSection({
         badge: slot1.platform || featuredPodcast.badge,
         episodeDuration: slot1.duration || featuredPodcast.episodeDuration,
         imageUrl: slot1.thumbnail_url ? resolveMediaUrl(slot1.thumbnail_url) : featuredPodcast.imageUrl,
-      }
+        audioUrl: slot1.audio_url || undefined,
+      } as PodcastItem & { audioUrl?: string }
     : featuredPodcast;
 
   const activeEpisodes: PodcastItem[] = [0, 1, 2].map((idx) => {
@@ -102,7 +103,8 @@ export default function ListenNowSection({
       badge: slotItem.platform || fallback.badge,
       episodeDuration: slotItem.duration || fallback.episodeDuration,
       imageUrl: slotItem.thumbnail_url ? resolveMediaUrl(slotItem.thumbnail_url) : fallback.imageUrl,
-    };
+      audioUrl: slotItem.audio_url || undefined,
+    } as PodcastItem & { audioUrl?: string };
   });
 
   const isFeaturedSaved = savedIds.includes(activeFeatured.id);
