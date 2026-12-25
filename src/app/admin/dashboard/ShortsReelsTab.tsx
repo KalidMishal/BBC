@@ -101,17 +101,14 @@ export default function ShortsReelsTab() {
     fetchPodcasts();
   }, []);
 
-  const handleAutoFetch = async () => {
-    if (!videoUrl.trim()) {
-      alert('Please enter a Video URL first.');
-      return;
-    }
+  const fetchVideoMeta = async (targetUrl: string) => {
+    if (!targetUrl.trim()) return;
     setIsFetchingMeta(true);
     try {
       const res = await fetch(`${API_BASE_URL}/admin/fetch-video-meta`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: videoUrl.trim() }),
+        body: JSON.stringify({ url: targetUrl.trim() }),
       });
       const data = await res.json();
       if (data.success) {
@@ -125,6 +122,14 @@ export default function ShortsReelsTab() {
     } finally {
       setIsFetchingMeta(false);
     }
+  };
+
+  const handleAutoFetch = async () => {
+    if (!videoUrl.trim()) {
+      alert('Please enter a Video URL first.');
+      return;
+    }
+    await fetchVideoMeta(videoUrl);
   };
 
   const resetVideoForm = () => {
@@ -315,6 +320,9 @@ export default function ShortsReelsTab() {
       setPlatform('TikTok');
     } else if (lower.endsWith('.mp4') || lower.endsWith('.webm')) {
       setPlatform('Custom MP4');
+    }
+    if (/^https?:\/\/.+\..+/i.test(val.trim())) {
+      fetchVideoMeta(val.trim());
     }
   };
 
