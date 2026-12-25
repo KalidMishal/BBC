@@ -47,6 +47,37 @@ export default function ShortsReelsTab() {
   const [editingSlot, setEditingSlot] = useState<number | null>(null);
   const [isFetchingMeta, setIsFetchingMeta] = useState(false);
   const [isSavingVideo, setIsSavingVideo] = useState(false);
+  const [uploadingThumb, setUploadingThumb] = useState(false);
+
+  const handleUploadThumbnail = async (file: File, target: 'video' | 'podcast') => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (!token) {
+      alert('Please sign in again to upload images.');
+      return;
+    }
+    setUploadingThumb(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      const res = await fetch(`${API_BASE_URL}/upload?folder=misc`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        if (target === 'video') setThumbnailUrl(data.url);
+        else setPodThumbnailUrl(data.url);
+        showToast('Thumbnail uploaded to Backblaze');
+      } else {
+        alert(data.message || 'Failed to upload thumbnail.');
+      }
+    } catch {
+      alert('Failed to upload thumbnail.');
+    } finally {
+      setUploadingThumb(false);
+    }
+  };
 
   // Podcast state
   const [podcasts, setPodcasts] = useState<PodcastSlot[]>([]);
@@ -484,6 +515,21 @@ export default function ShortsReelsTab() {
                   placeholder="https://..."
                   className="w-full h-10 px-3 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
                 />
+                <div className="mt-2">
+                  <label className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                    OR UPLOAD CUSTOM THUMBNAIL
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingThumb}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadThumbnail(f, 'video');
+                    }}
+                    className="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -651,6 +697,21 @@ export default function ShortsReelsTab() {
                   placeholder="https://..."
                   className="w-full h-10 px-3 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
                 />
+                <div className="mt-2">
+                  <label className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                    OR UPLOAD CUSTOM THUMBNAIL
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingThumb}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadThumbnail(f, 'podcast');
+                    }}
+                    className="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"
+                  />
+                </div>
               </div>
 
               <div>
