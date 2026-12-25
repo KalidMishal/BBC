@@ -69,15 +69,20 @@ export default function WatchHero({
   }, [selectedVideo]);
 
   const ytId = extractYouTubeId(activeFeature.videoUrl);
-  const rumbleEmbedUrl = extractRumbleEmbedUrl(activeFeature.videoUrl);
-  const instagramEmbedUrl = extractInstagramEmbedUrl(activeFeature.videoUrl);
-  const facebookEmbedUrl = extractFacebookEmbedUrl(activeFeature.videoUrl);
   const directVideo = isDirectVideoFile(activeFeature.videoUrl);
+  const isExternalPlatform = Boolean(
+    activeFeature.videoUrl && !ytId && !directVideo
+  );
 
   const handlePlayToggle = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (!activeFeature.videoUrl) {
       onVideoClick?.(activeFeature);
+      return;
+    }
+
+    if (isExternalPlatform) {
+      window.open(activeFeature.videoUrl, '_blank', 'noopener,noreferrer');
       return;
     }
 
@@ -128,39 +133,12 @@ export default function WatchHero({
             if (hasStarted && activeFeature.videoUrl) e.stopPropagation();
           }}
         >
-          {hasStarted && activeFeature.videoUrl && (ytId || rumbleEmbedUrl || instagramEmbedUrl || facebookEmbedUrl || directVideo) ? (
+          {hasStarted && activeFeature.videoUrl && (ytId || directVideo) ? (
             ytId ? (
               <iframe
                 ref={iframeRef}
                 key={ytId}
                 src={`https://www.youtube.com/embed/${ytId}?autoplay=1&controls=1&rel=0&enablejsapi=1`}
-                title={activeFeature.title}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                className="w-full h-full border-0"
-              />
-            ) : rumbleEmbedUrl ? (
-              <iframe
-                key={rumbleEmbedUrl}
-                src={rumbleEmbedUrl}
-                title={activeFeature.title}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                className="w-full h-full border-0"
-              />
-            ) : instagramEmbedUrl ? (
-              <iframe
-                key={instagramEmbedUrl}
-                src={instagramEmbedUrl}
-                title={activeFeature.title}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                className="w-full h-full border-0 bg-white"
-              />
-            ) : facebookEmbedUrl ? (
-              <iframe
-                key={facebookEmbedUrl}
-                src={facebookEmbedUrl}
                 title={activeFeature.title}
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
@@ -184,7 +162,7 @@ export default function WatchHero({
                 src={activeFeature.imageUrl || '/watch-snake-macro.jpg'}
                 alt={activeFeature.imageAlt || activeFeature.title}
                 fill
-                className="object-cover group-hover:scale-102 transition-transform duration-500"
+                className="object-contain bg-black group-hover:scale-102 transition-transform duration-500"
               />
               <div className="absolute bottom-0 left-0 w-10 h-10 sm:w-11 sm:h-11 bg-black flex items-center justify-center text-white">
                 <Play className="w-4 h-4 fill-white text-white ml-0.5" />
