@@ -50,18 +50,13 @@ export default function ShortsReelsTab() {
   const [uploadingThumb, setUploadingThumb] = useState(false);
 
   const handleUploadThumbnail = async (file: File, target: 'video' | 'podcast') => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) {
-      alert('Please sign in again to upload images.');
-      return;
-    }
     setUploadingThumb(true);
     try {
       const formData = new FormData();
       formData.append('image', file);
       const res = await fetch(`${API_BASE_URL}/upload?folder=misc`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
         body: formData,
       });
       const data = await res.json();
