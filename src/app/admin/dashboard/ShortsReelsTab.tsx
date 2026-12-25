@@ -53,9 +53,17 @@ export default function ShortsReelsTab() {
     setUploadingThumb(true);
     try {
       const formData = new FormData();
-      formData.append('image', file);
-      const res = await fetch(`${API_BASE_URL}/upload?folder=misc`, {
+      formData.append('folder', 'misc');
+      formData.append('file', file, file.name);
+      const token =
+        typeof window !== 'undefined'
+          ? localStorage.getItem('bbc_auth_token') || localStorage.getItem('token')
+          : null;
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE_URL}/upload`, {
         method: 'POST',
+        headers,
         credentials: 'include',
         body: formData,
       });
