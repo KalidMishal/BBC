@@ -10,6 +10,7 @@ import {
   listenNowEpisodes
 } from '../data/bbcData';
 import { getAuthToken, getStoredUser } from '../lib/auth';
+import { API_BASE_URL, resolveMediaUrl } from '../lib/api';
 import { fetchSavedPodcasts, toggleSavedPodcast } from '../lib/savedPodcasts';
 import { PodcastItem } from '../types';
 
@@ -26,6 +27,18 @@ export default function ListenNowSection({
 }: ListenNowSectionProps) {
   const router = useRouter();
   const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [adminPodcasts, setAdminPodcasts] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/podcasts`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.podcasts)) {
+          setAdminPodcasts(data.podcasts);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -65,7 +78,34 @@ export default function ListenNowSection({
     setSavedIds(podcasts.map((p) => p.id));
   };
 
-  const isFeaturedSaved = savedIds.includes(featuredPodcast.id);
+  const slot1 = adminPodcasts.find((p) => Number(p.slot_number) === 1);
+  const activeFeatured: PodcastItem = slot1
+    ? {
+        ...featuredPodcast,
+        id: 'podcast-slot-1',
+        title: slot1.title || featuredPodcast.title,
+        subtitle: slot1.subheading || featuredPodcast.subtitle,
+        badge: slot1.platform || featuredPodcast.badge,
+        episodeDuration: slot1.duration || featuredPodcast.episodeDuration,
+        imageUrl: slot1.thumbnail_url ? resolveMediaUrl(slot1.thumbnail_url) : featuredPodcast.imageUrl,
+      }
+    : featuredPodcast;
+
+  const activeEpisodes: PodcastItem[] = [0, 1, 2].map((idx) => {
+    const fallback = episodes[idx] || listenNowEpisodes[idx];
+    const slotItem = adminPodcasts.find((p) => Number(p.slot_number) === idx + 2);
+    if (!slotItem) return fallback;
+    return {
+      ...fallback,
+      id: `podcast-slot-${idx + 2}`,
+      title: slotItem.title || fallback.title,
+      badge: slotItem.platform || fallback.badge,
+      episodeDuration: slotItem.duration || fallback.episodeDuration,
+      imageUrl: slotItem.thumbnail_url ? resolveMediaUrl(slotItem.thumbnail_url) : fallback.imageUrl,
+    };
+  });
+
+  const isFeaturedSaved = savedIds.includes(activeFeatured.id);
   return (
     <section className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-4 pb-12 sm:pb-14 2xl:pb-16">
       {/* 
