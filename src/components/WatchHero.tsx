@@ -21,6 +21,15 @@ function extractYouTubeId(url?: string): string | null {
   return match ? match[1] : null;
 }
 
+function extractRumbleEmbedUrl(url?: string): string | null {
+  if (!url) return null;
+  const lower = url.toLowerCase();
+  if (!lower.includes('rumble.com')) return null;
+  if (lower.includes('/embed/')) return url;
+  const match = url.match(/rumble\.com\/(v[a-zA-Z0-9]+)/);
+  return match ? `https://rumble.com/embed/${match[1]}/?pub=4` : null;
+}
+
 export default function WatchHero({
   onVideoClick,
   feature = watchHeroCinema,
@@ -42,6 +51,7 @@ export default function WatchHero({
   }, [selectedVideo]);
 
   const ytId = extractYouTubeId(activeFeature.videoUrl);
+  const rumbleEmbedUrl = extractRumbleEmbedUrl(activeFeature.videoUrl);
 
   const handlePlayToggle = (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -103,6 +113,15 @@ export default function WatchHero({
                 ref={iframeRef}
                 key={ytId}
                 src={`https://www.youtube.com/embed/${ytId}?autoplay=1&controls=1&rel=0&enablejsapi=1`}
+                title={activeFeature.title}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
+            ) : rumbleEmbedUrl ? (
+              <iframe
+                key={rumbleEmbedUrl}
+                src={rumbleEmbedUrl}
                 title={activeFeature.title}
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
