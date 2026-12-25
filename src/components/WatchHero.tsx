@@ -162,7 +162,7 @@ export default function WatchHero({
                 src={activeFeature.imageUrl || '/watch-snake-macro.jpg'}
                 alt={activeFeature.imageAlt || activeFeature.title}
                 fill
-                className="object-contain bg-black group-hover:scale-102 transition-transform duration-500"
+                className="object-cover group-hover:scale-102 transition-transform duration-500"
               />
               <div className="absolute bottom-0 left-0 w-10 h-10 sm:w-11 sm:h-11 bg-black flex items-center justify-center text-white">
                 <Play className="w-4 h-4 fill-white text-white ml-0.5" />
