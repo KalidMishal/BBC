@@ -251,6 +251,39 @@ export default function ShortsReelsTab() {
     }
   };
 
+  const fetchPodcastMeta = async (targetUrl: string) => {
+    if (!targetUrl.trim()) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/admin/fetch-video-meta`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: targetUrl.trim() }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (data.title) setPodTitle(data.title);
+        if (data.thumbnail_url) setPodThumbnailUrl(data.thumbnail_url);
+        if (data.duration) setPodDuration(data.duration);
+        showToast('Podcast metadata fetched');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handlePodUrlChange = (val: string) => {
+    setPodUrl(val);
+    const lower = val.toLowerCase();
+    if (lower.includes('podcasts.apple.com')) {
+      setPodPlatform('Apple Podcasts');
+    } else if (lower.includes('spotify.com')) {
+      setPodPlatform('Spotify');
+    }
+    if (/^https?:\/\/.+\..+/i.test(val.trim())) {
+      fetchPodcastMeta(val.trim());
+    }
+  };
+
   const resetPodcastForm = () => {
     setPodSlotNumber(1);
     setPodPlatform('Apple Podcasts');
@@ -639,7 +672,7 @@ export default function ShortsReelsTab() {
                 <input
                   type="url"
                   value={podUrl}
-                  onChange={(e) => setPodUrl(e.target.value)}
+                  onChange={(e) => handlePodUrlChange(e.target.value)}
                   placeholder="https://podcasts.apple.com/... or https://open.spotify.com/..."
                   className="w-full h-10 px-3 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
                   required
