@@ -96,7 +96,7 @@ function ReaderDashboardContent() {
   const [subscriptionMessage, setSubscriptionMessage] = useState('');
 
   useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const token = getAuthToken();
     if (!token) return;
     fetch(`${API_BASE_URL}/subscription/status`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -130,8 +130,11 @@ function ReaderDashboardContent() {
   }, [subscriptionInfo]);
 
   const handleActivateFreeSubscription = async () => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) return;
+    const token = getAuthToken();
+    if (!token) {
+      setSubscriptionMessage('Please sign in again to activate your free plan.');
+      return;
+    }
     setActivatingFree(true);
     setSubscriptionMessage('');
     try {
