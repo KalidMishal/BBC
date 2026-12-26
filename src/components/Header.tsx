@@ -205,22 +205,12 @@ export default function Header({
                   Register
                 </Link>
 
-                {onOpenSignIn ? (
-                  <button
-                    type="button"
-                    onClick={onOpenSignIn}
-                    className="text-neutral-900 hover:underline font-bold text-xs transition cursor-pointer"
-                  >
-                    Sign In
-                  </button>
-                ) : (
-                  <Link
-                    href="/login"
-                    className="text-neutral-900 hover:underline font-bold text-xs transition cursor-pointer"
-                  >
-                    Sign In
-                  </Link>
-                )}
+                <Link
+                  href="/login"
+                  className="text-neutral-900 hover:underline font-bold text-xs transition cursor-pointer"
+                >
+                  Sign In
+                </Link>
               </>
             )}
           </div>
