@@ -54,8 +54,12 @@ export default function InDepthDrivingChangeSection({
               {activeLead.summary}
             </p>
           )}
-          <div className="font-sans font-bold text-[13px] sm:text-[14px] xl:text-[14.5px] 2xl:text-[15.5px] text-[#737373] uppercase tracking-wide mt-4 xl:mt-5">
-            {activeLead.time}
+          <div className="flex items-center space-x-2 font-sans font-bold text-[13px] sm:text-[14px] xl:text-[14.5px] 2xl:text-[15.5px] text-[#737373] uppercase tracking-wide mt-4 xl:mt-5">
+            <span>{activeLead.time}</span>
+            <span>|</span>
+            <span>{activeLead.readDuration ? `${activeLead.readDuration} min read` : '5 min read'}</span>
+            <span>|</span>
+            <span>{activeLead.category}</span>
           </div>
         </div>
 
