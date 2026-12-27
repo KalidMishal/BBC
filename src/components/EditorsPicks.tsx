@@ -66,7 +66,7 @@ export default function EditorsPicks({
                 {activeLead.title}
               </h3>
               {activeLead.summary && (
-                <p className="font-sans text-[15px] sm:text-[16px] lg:text-[17px] xl:text-[18px] 2xl:text-[20px] text-neutral-600 leading-[1.55] font-normal mt-4 2xl:mt-5 max-w-[385px] line-clamp-7">
+                <p className="font-sans text-[15px] sm:text-[16px] lg:text-[17px] xl:text-[18px] 2xl:text-[20px] text-neutral-600 leading-[1.55] font-normal mt-4 2xl:mt-5 max-w-[385px] line-clamp-6">
                   {activeLead.summary}
                 </p>
               )}
