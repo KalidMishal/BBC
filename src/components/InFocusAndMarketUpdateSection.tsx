@@ -80,8 +80,10 @@ export default function InFocusAndMarketUpdateSection({
               {activeLead.summary}
             </p>
           )}
-          <div className="font-sans font-bold text-[12px] sm:text-[13px] lg:text-[clamp(12px,0.92vw,14.5px)] text-[#737373] uppercase tracking-wide mt-4 xl:mt-5">
-            {activeLead.time}
+          <div className="flex items-center space-x-2 font-sans font-bold text-[12px] sm:text-[13px] lg:text-[clamp(12px,0.92vw,14.5px)] text-[#737373] uppercase tracking-wide mt-4 xl:mt-5">
+            <span>{activeLead.time}</span>
+            <span>|</span>
+            <span>{activeLead.readDuration ? `${activeLead.readDuration} min read` : '5 min read'}</span>
           </div>
         </div>
       </article>
@@ -121,8 +123,10 @@ export default function InFocusAndMarketUpdateSection({
                     </React.Fragment>
                   ))}
                 </h4>
-                <div className="font-sans font-bold text-[11.5px] sm:text-[12.5px] lg:text-[clamp(11.5px,0.88vw,14px)] text-[#737373] uppercase tracking-wide mt-2">
-                  {item.time}
+                <div className="flex items-center space-x-2 font-sans font-bold text-[11.5px] sm:text-[12.5px] lg:text-[clamp(11.5px,0.88vw,14px)] text-[#737373] uppercase tracking-wide mt-2">
+                  <span>{item.time}</span>
+                  <span>|</span>
+                  <span>{item.readDuration ? `${item.readDuration} min read` : '4 min read'}</span>
                 </div>
               </div>
             </article>
