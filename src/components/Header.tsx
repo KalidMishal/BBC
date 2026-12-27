@@ -231,9 +231,6 @@ export default function Header({
         </div>
       </nav>
 
-      {/* Spacer */}
-      <div className="h-[74px] sm:h-[82px]" />
-
       {/* Categories Bar */}
       {!hideCategoryBar && (
         <div className="w-full bg-white border-b border-neutral-200 relative z-40">
