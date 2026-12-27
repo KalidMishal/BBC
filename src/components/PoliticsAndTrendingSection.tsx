@@ -87,8 +87,10 @@ export default function PoliticsAndTrendingSection({
                 {article.title}
               </h3>
             </div>
-            <div className="font-sans font-bold text-[13px] sm:text-[13.5px] text-neutral-500 uppercase tracking-wide mt-2.5">
-              {article.time}
+            <div className="flex items-center space-x-2 font-sans font-bold text-[13px] sm:text-[13.5px] text-neutral-500 uppercase tracking-wide mt-2.5">
+              <span>{article.time}</span>
+              <span>|</span>
+              <span>{article.readDuration ? `${article.readDuration} min read` : '4 min read'}</span>
             </div>
           </article>
         ))}

@@ -171,8 +171,10 @@ export default function MoreNewsSection({
               <h3 className="font-sans font-bold text-[22px] sm:text-[24px] lg:text-[25px] xl:text-[27px] 2xl:text-[31px] leading-[1.2] text-neutral-950 group-hover:underline max-w-[345px] 2xl:max-w-[365px] line-clamp-3">
                 {resolvedBottom.title}
               </h3>
-              <div className="font-sans font-bold text-[12.5px] sm:text-[13.5px] 2xl:text-[14.5px] text-neutral-500 uppercase tracking-wide mt-4">
-                {resolvedBottom.time}
+              <div className="flex items-center space-x-2 font-sans font-bold text-[12.5px] sm:text-[13.5px] 2xl:text-[14.5px] text-neutral-500 uppercase tracking-wide mt-4">
+                <span>{resolvedBottom.time}</span>
+                <span>|</span>
+                <span>{resolvedBottom.readDuration ? `${resolvedBottom.readDuration} min read` : '4 min read'}</span>
               </div>
             </div>
           </article>
@@ -205,8 +207,10 @@ export default function MoreNewsSection({
                 <h4 className="font-sans font-bold text-[18px] sm:text-[19px] lg:text-[20px] xl:text-[21px] 2xl:text-[22px] leading-[1.26] text-neutral-950 group-hover:underline line-clamp-3">
                   {item.title}
                 </h4>
-                <div className="font-sans font-bold text-[12px] sm:text-[13px] 2xl:text-[13.5px] text-neutral-500 uppercase tracking-wide mt-2">
-                  {item.time}
+                <div className="flex items-center space-x-2 font-sans font-bold text-[12px] sm:text-[13px] 2xl:text-[13.5px] text-neutral-500 uppercase tracking-wide mt-2">
+                  <span>{item.time}</span>
+                  <span>|</span>
+                  <span>{item.readDuration ? `${item.readDuration} min read` : '4 min read'}</span>
                 </div>
               </div>
             </article>

@@ -107,8 +107,10 @@ export default function EditorsPicks({
                 <h4 className="font-sans font-bold text-[17px] sm:text-[19px] lg:text-[20px] xl:text-[21.5px] 2xl:text-[23.5px] leading-[1.26] text-neutral-950 group-hover:underline max-w-[385px] line-clamp-2 sm:line-clamp-3">
                   {item.title}
                 </h4>
-                <div className="font-sans font-bold text-[12px] sm:text-[13px] 2xl:text-[14px] text-neutral-500 uppercase tracking-wide mt-2.5">
-                  {item.time}
+                <div className="flex items-center space-x-2 font-sans font-bold text-[12px] sm:text-[13px] 2xl:text-[14px] text-neutral-500 uppercase tracking-wide mt-2.5">
+                  <span>{item.time}</span>
+                  <span>|</span>
+                  <span>{item.readDuration ? `${item.readDuration} min read` : '4 min read'}</span>
                 </div>
               </div>
             </article>
