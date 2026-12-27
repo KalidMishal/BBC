@@ -95,17 +95,13 @@ export default function InDepthDrivingChangeSection({
                   />
                 </div>
               )}
-              <div className="font-sans font-bold text-[13px] sm:text-[13.5px] xl:text-[14px] 2xl:text-[14.5px] uppercase tracking-wider mb-1.5 flex items-center gap-1.5 flex-wrap">
-                {card.keyword1 || card.keyword2 ? (
-                  <>
-                    {card.keyword1 && <span className="text-[#b91c1c]">{card.keyword1}</span>}
-                    {card.keyword1 && card.keyword2 && <span className="text-neutral-400">|</span>}
-                    {card.keyword2 && <span className="text-[#1d4ed8]">{card.keyword2}</span>}
-                  </>
-                ) : (
-                  <span className="text-[#737373]">{card.category}</span>
-                )}
-              </div>
+              {(card.keyword1 || card.keyword2) && (
+                <div className="font-sans font-bold text-[13px] sm:text-[13.5px] xl:text-[14px] 2xl:text-[14.5px] uppercase tracking-wider mb-1.5 flex items-center gap-1.5 flex-wrap">
+                  {card.keyword1 && <span className="text-[#b91c1c]">{card.keyword1}</span>}
+                  {card.keyword1 && card.keyword2 && <span className="text-neutral-400">|</span>}
+                  {card.keyword2 && <span className="text-[#1d4ed8]">{card.keyword2}</span>}
+                </div>
+              )}
               <h3 className="font-sans font-extrabold text-[18.5px] sm:text-[19px] lg:text-[clamp(16px,1.34vw,21.5px)] leading-[1.2] tracking-[-0.015em] text-neutral-950 group-hover:underline line-clamp-3">
                 {card.title}
               </h3>
