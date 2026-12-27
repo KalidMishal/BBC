@@ -130,18 +130,20 @@ export default function MoreNewsSection({
               <div className="font-sans font-extrabold text-[14.5px] sm:text-[15.5px] xl:text-[16px] 2xl:text-[17px] text-neutral-600 uppercase tracking-wider mb-2.5">
                 {resolvedFeatured.category}
               </div>
-              <h3 className="font-sans font-bold text-[26px] sm:text-[30px] lg:text-[32px] xl:text-[34px] 2xl:text-[41px] leading-[1.15] text-neutral-950 group-hover:underline max-w-[415px] line-clamp-3">
+              <h3 className="font-sans font-bold text-[26px] sm:text-[30px] lg:text-[32px] xl:text-[34px] 2xl:text-[41px] leading-[1.15] text-neutral-950 group-hover:underline max-w-[415px] line-clamp-4">
                 {resolvedFeatured.title}
               </h3>
               {resolvedFeatured.summary && (
-                <p className="font-sans text-[15.5px] sm:text-[16.5px] xl:text-[17.5px] 2xl:text-[19px] text-neutral-600 leading-[1.55] font-normal mt-4 max-w-[365px] xl:max-w-[355px] 2xl:max-w-[375px] line-clamp-3">
+                <p className="font-sans text-[15.5px] sm:text-[16.5px] xl:text-[17.5px] 2xl:text-[19px] text-neutral-600 leading-[1.55] font-normal mt-4 max-w-[365px] xl:max-w-[355px] 2xl:max-w-[375px] line-clamp-5">
                   {resolvedFeatured.summary}
                 </p>
               )}
               <div className="flex items-center space-x-2.5 font-sans font-bold text-[12.5px] sm:text-[13.5px] 2xl:text-[14.5px] text-neutral-500 uppercase tracking-wide mt-5">
                 <span>{resolvedFeatured.time}</span>
                 <span>|</span>
-                <span className="text-neutral-600 hover:underline">{resolvedFeatured.category}</span>
+                <span className="text-neutral-600">
+                  {resolvedFeatured.readDuration ? `${resolvedFeatured.readDuration} min read` : '4 min read'}
+                </span>
               </div>
             </div>
           </article>
