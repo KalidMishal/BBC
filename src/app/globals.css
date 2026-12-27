@@ -217,3 +217,10 @@ body {
     height: auto !important;
   }
 }
+
+/* Match desktop monitor padding & font proportions on laptop viewports */
+@media (min-width: 1024px) and (max-width: 1600px) {
+  html {
+    zoom: 0.9;
+  }
+}
