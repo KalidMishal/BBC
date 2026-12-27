@@ -61,11 +61,11 @@ export default function EditorsPicks({
             <div className="font-sans font-bold text-[13px] sm:text-[14px] 2xl:text-[15px] text-neutral-600 uppercase tracking-wider mb-3">
               {activeLead.category}
             </div>
-            <h3 className="font-sans font-bold text-[26px] sm:text-[29px] lg:text-[31px] xl:text-[34px] 2xl:text-[38px] leading-[1.16] text-neutral-950 group-hover:underline max-w-[355px] line-clamp-4">
+            <h3 className="font-sans font-bold text-[26px] sm:text-[29px] lg:text-[31px] xl:text-[34px] 2xl:text-[38px] leading-[1.16] text-neutral-950 group-hover:underline max-w-[355px] line-clamp-5">
               {activeLead.title}
             </h3>
             {activeLead.summary && (
-              <p className="font-sans text-[15px] sm:text-[16px] lg:text-[17px] xl:text-[18px] 2xl:text-[20px] text-neutral-600 leading-[1.55] font-normal mt-4 2xl:mt-5 max-w-[385px] line-clamp-5">
+              <p className="font-sans text-[15px] sm:text-[16px] lg:text-[17px] xl:text-[18px] 2xl:text-[20px] text-neutral-600 leading-[1.55] font-normal mt-4 2xl:mt-5 max-w-[385px] line-clamp-6">
                 {activeLead.summary}
               </p>
             )}
