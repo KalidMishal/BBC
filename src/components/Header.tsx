@@ -99,7 +99,7 @@ export default function Header({
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    const onScroll = () => setScrolled(window.scrollY > 110);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -107,7 +107,12 @@ export default function Header({
 
   return (
     <>
-      <nav className={`fixed top-0 left-0 right-0 z-50 w-full bg-white border-b border-neutral-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${scrolled ? 'animate-slide-down' : ''}`}>
+      <div className={scrolled ? 'h-[74px] sm:h-[82px]' : 'h-0'} />
+      <nav
+        className={`w-full bg-white border-b border-neutral-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
+          scrolled ? 'fixed top-0 left-0 right-0 z-50 animate-slide-down' : 'relative z-50'
+        }`}
+      >
         <div className="w-full px-4 sm:px-6 md:px-8 h-[74px] sm:h-[82px] flex items-center justify-between relative">
           {/* Left Side: Menu Hamburger & Search Icons */}
           <div className="flex items-center gap-2 sm:gap-3">
