@@ -59,7 +59,7 @@ export default function HumanRightsSection({
           <div className="flex items-center space-x-2 font-sans font-bold text-[13.5px] sm:text-[14px] text-neutral-600 uppercase tracking-wide mt-4">
             <span>{story1.time}</span>
             <span>|</span>
-            <span className="hover:underline">{story1.category}</span>
+            <span>{story1.readDuration ? `${story1.readDuration} min read` : '4 min read'}</span>
           </div>
         </article>
 
@@ -94,7 +94,7 @@ export default function HumanRightsSection({
           <div className="flex items-center space-x-2 font-sans font-bold text-[13.5px] sm:text-[14px] text-neutral-600 uppercase tracking-wide mt-4">
             <span>{story2.time}</span>
             <span>|</span>
-            <span className="hover:underline">{story2.category}</span>
+            <span>{story2.readDuration ? `${story2.readDuration} min read` : '4 min read'}</span>
           </div>
         </article>
       </div>
