@@ -72,7 +72,7 @@ export default function InFocusAndMarketUpdateSection({
             <div className="font-sans font-bold text-[12.5px] sm:text-[13.5px] lg:text-[clamp(12.5px,0.98vw,15.5px)] text-[#595959] uppercase tracking-wider mb-2.5 xl:mb-3">
               {activeLead.category}
             </div>
-            <h3 className="font-sans font-extrabold text-[25px] sm:text-[28px] lg:text-[clamp(26px,2.2vw,36px)] leading-[1.15] tracking-[-0.02em] text-neutral-950 group-hover:underline max-w-[430px] line-clamp-3">
+            <h3 className="font-sans font-extrabold text-[25px] sm:text-[28px] lg:text-[clamp(26px,2.2vw,36px)] leading-[1.15] tracking-[-0.02em] text-neutral-950 group-hover:underline max-w-[430px] line-clamp-4">
               {activeLead.title}
             </h3>
             {activeLead.summary && (
