@@ -59,6 +59,8 @@ export interface Article {
   authorLinkedinUrl?: string | null;
   authorWriterRole?: string | null;
   readDuration?: number;
+  keyword1?: string;
+  keyword2?: string;
   views?: number;
   publishedAt?: string;
   sectionKey?: string;
@@ -85,6 +87,8 @@ export interface EditorialPost {
   metaDescription?: string;
   meta_description?: string;
   readDuration?: number;
+  keyword1?: string;
+  keyword2?: string;
   read_duration?: number;
   imageUrl?: string;
   image_url?: string;

@@ -95,15 +95,25 @@ export default function InDepthDrivingChangeSection({
                   />
                 </div>
               )}
-              <div className="font-sans font-bold text-[13px] sm:text-[13.5px] xl:text-[14px] 2xl:text-[14.5px] text-[#737373] uppercase tracking-wider mb-1.5">
-                {card.category}
+              <div className="font-sans font-bold text-[13px] sm:text-[13.5px] xl:text-[14px] 2xl:text-[14.5px] uppercase tracking-wider mb-1.5 flex items-center gap-1.5 flex-wrap">
+                {card.keyword1 || card.keyword2 ? (
+                  <>
+                    {card.keyword1 && <span className="text-[#b91c1c]">{card.keyword1}</span>}
+                    {card.keyword1 && card.keyword2 && <span className="text-neutral-400">|</span>}
+                    {card.keyword2 && <span className="text-[#1d4ed8]">{card.keyword2}</span>}
+                  </>
+                ) : (
+                  <span className="text-[#737373]">{card.category}</span>
+                )}
               </div>
               <h3 className="font-sans font-extrabold text-[18.5px] sm:text-[19px] lg:text-[clamp(16px,1.34vw,21.5px)] leading-[1.2] tracking-[-0.015em] text-neutral-950 group-hover:underline line-clamp-3">
                 {card.title}
               </h3>
             </div>
-            <div className="font-sans font-bold text-[12px] sm:text-[12.5px] xl:text-[13px] text-[#787878] uppercase tracking-wide mt-2.5 xl:mt-3">
-              {card.time}
+            <div className="flex items-center space-x-2 font-sans font-bold text-[12px] sm:text-[12.5px] xl:text-[13px] text-[#787878] uppercase tracking-wide mt-2.5 xl:mt-3">
+              <span>{card.time}</span>
+              <span>|</span>
+              <span>{card.category}</span>
             </div>
           </article>
         ))}
