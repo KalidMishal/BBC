@@ -153,6 +153,8 @@ function WriterNewPostContent() {
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [readDuration, setReadDuration] = useState('5');
+  const [keyword1, setKeyword1] = useState('');
+  const [keyword2, setKeyword2] = useState('');
   const [rejectionNote, setRejectionNote] = useState('');
 
   // SEO State
@@ -676,6 +678,8 @@ function WriterNewPostContent() {
         }
 
         setReadDuration(String(post.readDuration || post.read_duration || 5));
+        setKeyword1(post.keyword1 || '');
+        setKeyword2(post.keyword2 || '');
         const loadedCover = post.imageUrl || post.image_url || '';
         const loadedHtml = (post.content || '').replace(
           /pointer-events:\s*(none|auto);?/gi,
@@ -1905,6 +1909,8 @@ function WriterNewPostContent() {
         focusKeyword: focusKeyword.trim(),
         metaDescription: metaDescription.trim(),
         readDuration: Math.max(1, Number(readDuration) || 5),
+        keyword1: keyword1.trim(),
+        keyword2: keyword2.trim(),
         imageUrl: effectiveCover,
         status: 'draft',
       };
@@ -1998,6 +2004,8 @@ function WriterNewPostContent() {
         focusKeyword: focusKeyword.trim(),
         metaDescription: metaDescription.trim(),
         readDuration: Math.max(1, Number(readDuration) || 5),
+        keyword1: keyword1.trim(),
+        keyword2: keyword2.trim(),
         imageUrl: effectiveCover,
         status: 'pending',
       };
@@ -3284,6 +3292,32 @@ function WriterNewPostContent() {
                       <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest leading-relaxed">
                         Press enter or comma to add • Click tag to remove •{' '}
                         {tags.length} tags (max 15)
+                      </p>
+                    </div>
+
+                    {/* Keywords (2 Max) */}
+                    <div>
+                      <label className="block text-[10.5px] font-mono font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                        KEYWORDS (2 MAX)
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={keyword1}
+                          onChange={(e) => setKeyword1(e.target.value)}
+                          placeholder="1st Keyword (Red)"
+                          className="w-full h-9 px-2.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:border-slate-400"
+                        />
+                        <input
+                          type="text"
+                          value={keyword2}
+                          onChange={(e) => setKeyword2(e.target.value)}
+                          placeholder="2nd Keyword (Blue)"
+                          className="w-full h-9 px-2.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:border-slate-400"
+                        />
+                      </div>
+                      <p className="text-[9.5px] font-mono uppercase tracking-wider text-slate-400 mt-1.5">
+                        1ST KEYWORD SHOWS RED • 2ND SHOWS BLUE
                       </p>
                     </div>
 
