@@ -57,20 +57,24 @@ export default function EditorsPicks({
             </div>
           )}
 
-          <div className="flex flex-col justify-start pt-2 sm:pt-3 2xl:pt-4">
-            <div className="font-sans font-bold text-[13px] sm:text-[14px] 2xl:text-[15px] text-neutral-600 uppercase tracking-wider mb-3">
-              {activeLead.category}
+          <div className="flex flex-col justify-between pt-2 sm:pt-3 2xl:pt-4">
+            <div>
+              <div className="font-sans font-bold text-[13px] sm:text-[14px] 2xl:text-[15px] text-neutral-600 uppercase tracking-wider mb-3">
+                {activeLead.category}
+              </div>
+              <h3 className="font-sans font-bold text-[26px] sm:text-[29px] lg:text-[31px] xl:text-[34px] 2xl:text-[38px] leading-[1.16] text-neutral-950 group-hover:underline max-w-[355px] line-clamp-5">
+                {activeLead.title}
+              </h3>
+              {activeLead.summary && (
+                <p className="font-sans text-[15px] sm:text-[16px] lg:text-[17px] xl:text-[18px] 2xl:text-[20px] text-neutral-600 leading-[1.55] font-normal mt-4 2xl:mt-5 max-w-[385px] line-clamp-7">
+                  {activeLead.summary}
+                </p>
+              )}
             </div>
-            <h3 className="font-sans font-bold text-[26px] sm:text-[29px] lg:text-[31px] xl:text-[34px] 2xl:text-[38px] leading-[1.16] text-neutral-950 group-hover:underline max-w-[355px] line-clamp-5">
-              {activeLead.title}
-            </h3>
-            {activeLead.summary && (
-              <p className="font-sans text-[15px] sm:text-[16px] lg:text-[17px] xl:text-[18px] 2xl:text-[20px] text-neutral-600 leading-[1.55] font-normal mt-4 2xl:mt-5 max-w-[385px] line-clamp-6">
-                {activeLead.summary}
-              </p>
-            )}
-            <div className="font-sans font-bold text-[12.5px] sm:text-[13.5px] 2xl:text-[14.5px] text-neutral-500 uppercase tracking-wide mt-5 2xl:mt-6">
-              {activeLead.time}
+            <div className="flex items-center space-x-2.5 font-sans font-bold text-[12.5px] sm:text-[13.5px] 2xl:text-[14.5px] text-neutral-500 uppercase tracking-wide mt-5 2xl:mt-6">
+              <span>{activeLead.time}</span>
+              <span>|</span>
+              <span>{activeLead.readDuration ? `${activeLead.readDuration} min read` : '5 min read'}</span>
             </div>
           </div>
         </article>
