@@ -123,6 +123,8 @@ export default function Header({
 
   return (
     <>
+      <div className={scrolled ? 'h-[106px] sm:h-[114px]' : 'h-0'} />
+      <div className={`w-full ${scrolled ? 'fixed top-0 left-0 right-0 z-50 animate-slide-down' : 'relative z-50'}`}>
       {/* Top LIVE Market Ticker Bar */}
       <div className="w-full bg-white border-b border-neutral-200 text-[11.5px] font-sans">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-8 flex items-center justify-between gap-3">
@@ -166,12 +168,7 @@ export default function Header({
         </div>
       </div>
 
-      <div className={scrolled ? 'h-[74px] sm:h-[82px]' : 'h-0'} />
-      <nav
-        className={`w-full bg-white border-b border-neutral-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
-          scrolled ? 'fixed top-0 left-0 right-0 z-50 animate-slide-down' : 'relative z-50'
-        }`}
-      >
+      <nav className="w-full bg-white border-b border-neutral-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
         <div className="w-full px-4 sm:px-6 md:px-8 h-[74px] sm:h-[82px] flex items-center justify-between relative">
           {/* Left Side: Menu Hamburger & Search Icons */}
           <div className="flex items-center gap-2 sm:gap-3">
@@ -289,6 +286,7 @@ export default function Header({
           </div>
         </div>
       </nav>
+      </div>
 
       {/* Categories Bar */}
       {!hideCategoryBar && (
