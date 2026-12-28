@@ -91,7 +91,7 @@ export default function RegisterPage() {
         <div className="w-10 h-[3px] bg-[#bb1919] mb-4" />
 
         <h1 className="text-[28px] sm:text-[32px] font-bold font-serif text-[#141414] mb-1.5 text-center leading-tight">
-          Register for a BBC Account
+          Register for a WSN Account
         </h1>
         <p className="text-sm text-neutral-600 mb-6 text-center">
           Already registered?{' '}

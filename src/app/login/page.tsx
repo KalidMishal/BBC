@@ -71,7 +71,7 @@ export default function LoginPage() {
         <div className="w-10 h-[3px] bg-[#bb1919] mb-4" />
 
         <h1 className="text-[28px] sm:text-[32px] font-serif font-bold text-[#141414] mb-1.5 text-center leading-tight">
-          Sign in to your BBC Account
+          Sign in to your WSN Account
         </h1>
         <p className="text-sm text-neutral-600 mb-6 text-center">
           Don&apos;t have an account?{' '}
