@@ -119,7 +119,7 @@ export default function Header({
       const y = window.scrollY;
       setScrolled((prev) => {
         if (!prev && y > 230) return true;
-        if (prev && y < 40) return false;
+        if (prev && y < 120) return false;
         return prev;
       });
     };
