@@ -118,7 +118,7 @@ export default function Header({
     const onScroll = () => {
       const y = window.scrollY;
       setScrolled((prev) => {
-        if (!prev && y > 165) return true;
+        if (!prev && y > 230) return true;
         if (prev && y < 40) return false;
         return prev;
       });
