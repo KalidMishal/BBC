@@ -97,6 +97,22 @@ export default function Header({
   };
 
   const [scrolled, setScrolled] = useState(false);
+  const tickerRef = React.useRef<HTMLDivElement>(null);
+
+  const MARKET_TICKER_ITEMS = [
+    { name: 'Nikkei', value: '60,245.04', change: '-0.61% ↓', up: false },
+    { name: 'Hang Seng', value: '22,697.41', change: '+0.46% ↑', up: true },
+    { name: 'Shanghai', value: '3,557.74', change: '-0.72% ↓', up: false },
+    { name: 'S&P 500', value: '7,430.93', change: '+0.71% ↑', up: true },
+    { name: 'NASDAQ', value: '25,187.15', change: '+0.63% ↑', up: true },
+    { name: 'BSE Sensex', value: '82,141.19', change: '-0.99% ↓', up: false },
+    { name: 'Gold', value: '2,321.10', change: '+0.54% ↑', up: true },
+  ];
+
+  const scrollTicker = (dir: 'left' | 'right') => {
+    if (!tickerRef.current) return;
+    tickerRef.current.scrollBy({ left: dir === 'left' ? -220 : 220, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 110);
@@ -107,6 +123,49 @@ export default function Header({
 
   return (
     <>
+      {/* Top LIVE Market Ticker Bar */}
+      <div className="w-full bg-white border-b border-neutral-200 text-[11.5px] font-sans">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-8 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 shrink-0 pr-2 border-r border-neutral-200">
+            <span className="w-2 h-2 bg-[#0b8a4e] inline-block" />
+            <span className="font-bold text-[#0b8a4e] tracking-wider uppercase text-[10.5px]">LIVE</span>
+          </div>
+
+          <div
+            ref={tickerRef}
+            className="flex-1 flex items-center gap-5 overflow-x-auto no-scrollbar whitespace-nowrap"
+          >
+            {MARKET_TICKER_ITEMS.map((item) => (
+              <div key={item.name} className="inline-flex items-center gap-1.5 shrink-0">
+                <span className="font-bold text-neutral-900">{item.name}</span>
+                <span className={item.up ? 'text-[#0b8a4e] font-medium' : 'text-[#b91c1c] font-medium'}>
+                  {item.value} {item.change}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden sm:flex items-center gap-1.5 shrink-0 pl-2">
+            <button
+              type="button"
+              onClick={() => scrollTicker('left')}
+              className="p-0.5 text-neutral-500 hover:text-black cursor-pointer"
+              aria-label="Scroll markets left"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollTicker('right')}
+              className="p-0.5 text-neutral-500 hover:text-black cursor-pointer"
+              aria-label="Scroll markets right"
+            >
+              ›
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div className={scrolled ? 'h-[74px] sm:h-[82px]' : 'h-0'} />
       <nav
         className={`w-full bg-white border-b border-neutral-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
