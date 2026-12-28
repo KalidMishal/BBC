@@ -346,7 +346,7 @@ export default function ArticleDetailPage() {
       />
 
       {/* 2. Main Article Body Container */}
-      <article className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-8">
+      <article className="max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-8">
         {/* Back to Newsfeed Bar */}
         <div className="flex items-center justify-between w-full pb-4 mb-6 border-b border-[#e6e6e6]">
           <button
@@ -521,7 +521,7 @@ export default function ArticleDetailPage() {
       {moreCategoryArticles.length > 0 && (
         <section
           ref={moreSectionRef}
-          className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 scroll-mt-24"
+          className="max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 py-6 scroll-mt-24"
         >
           <div className="border-t-2 border-neutral-900 pt-2 mb-6">
             <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase">
