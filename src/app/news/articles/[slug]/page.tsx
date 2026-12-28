@@ -8,13 +8,15 @@ import Header from '../../../../components/Header';
 import Footer from '../../../../components/Footer';
 import AdBanner from '../../../../components/AdBanner';
 import ArticleSidebarAds from '../../../../components/ArticleSidebarAds';
+import InFocusAndMarketUpdateSection from '../../../../components/InFocusAndMarketUpdateSection';
+import ListenNowSection from '../../../../components/ListenNowSection';
 import AuthorProfile from '../../../../components/AuthorProfile';
 import SearchModal from '../../../../components/SearchModal';
 import MobileMenu from '../../../../components/MobileMenu';
 import SignInModal from '../../../../components/SignInModal';
 import AudioPlayerBar from '../../../../components/AudioPlayerBar';
 import { SkeletonArticleDetail } from '../../../../components/Skeletons';
-import { fetchArticleDetailApi, resolveMediaUrl } from '../../../../lib/api';
+import { fetchArticleDetailApi, fetchHomeData, resolveMediaUrl } from '../../../../lib/api';
 import { getCategorySlugByName } from '../../../../data/editorialConfig';
 import {
   buildFallbackBodyParagraphs,
@@ -112,6 +114,11 @@ export default function ArticleDetailPage() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSignInOpen, setIsSignInOpen] = useState(false);
+  const [homeData, setHomeData] = useState<any>(null);
+
+  useEffect(() => {
+    fetchHomeData().then((d: any) => { if (d) setHomeData(d); }).catch(() => {});
+  }, []);
   const [activePodcast, setActivePodcast] = useState<PodcastItem | null>(null);
 
   const [loadedSlug, setLoadedSlug] = useState<string>('');
@@ -598,8 +605,26 @@ export default function ArticleDetailPage() {
         </section>
       )}
 
-      {/* 8. Global BBC Footer */}
+      {/* 8. In Focus This Week & Listen Now */}
+      <InFocusAndMarketUpdateSection
+        onArticleClick={(art) => handleNavigateArticle(art.slug || art.id)}
+        leadStory={homeData?.inFocusLeadStory ?? undefined}
+        sideList={homeData?.inFocusSideList?.length ? homeData.inFocusSideList : undefined}
+        metrics={homeData?.marketUpdateMetrics?.length ? homeData.marketUpdateMetrics : undefined}
+      />
+
+      <ListenNowSection
+        onPlayPodcast={(podcast) => setActivePodcast(podcast)}
+        onStopPodcast={() => setActivePodcast(null)}
+        activePodcastId={activePodcast?.id ?? null}
+        featuredPodcast={homeData?.listenNowFeaturedPodcast ?? undefined}
+        episodes={homeData?.listenNowEpisodes?.length ? homeData.listenNowEpisodes : undefined}
+      />
+
+      {/* 9. Global BBC Footer */}
       <Footer />
+
+      <AudioPlayerBar podcast={activePodcast} onClose={() => setActivePodcast(null)} />
 
       {/* Interactive Floating Modals */}
       <SearchModal
