@@ -607,6 +607,7 @@ export default function ArticleDetailPage() {
 
       {/* 8. In Focus This Week & Listen Now */}
       <InFocusAndMarketUpdateSection
+        hideMarketUpdate
         onArticleClick={(art) => handleNavigateArticle(art.slug || art.id)}
         leadStory={homeData?.inFocusLeadStory ?? undefined}
         sideList={homeData?.inFocusSideList?.length ? homeData.inFocusSideList : undefined}

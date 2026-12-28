@@ -15,13 +15,15 @@ interface InFocusAndMarketUpdateSectionProps {
   leadStory?: Article;
   sideList?: Article[];
   metrics?: MarketMetric[];
+  hideMarketUpdate?: boolean;
 }
 
 export default function InFocusAndMarketUpdateSection({
   onArticleClick,
   leadStory = inFocusLeadStory,
   sideList = inFocusSideList,
-  metrics = marketUpdateMetrics
+  metrics = marketUpdateMetrics,
+  hideMarketUpdate = false,
 }: InFocusAndMarketUpdateSectionProps) {
   const activeLead = leadStory || inFocusLeadStory;
   const candidateSideList = [...(sideList || [])];
@@ -139,7 +141,8 @@ export default function InFocusAndMarketUpdateSection({
         MARKET UPDATE (Matching media_1794330840195_be5af48c)
         =======================================================
       */}
-      <div className="bg-[#f7f7f7] px-6 sm:px-8 lg:px-9 xl:px-10 2xl:px-11 py-8 sm:py-9 lg:py-10 2xl:py-11 mt-10 sm:mt-12 xl:mt-14 flex flex-col lg:flex-row lg:items-center justify-between gap-7 lg:gap-10 xl:gap-14 2xl:gap-24">
+      {!hideMarketUpdate && (
+        <div className="bg-[#f7f7f7] px-6 sm:px-8 lg:px-9 xl:px-10 2xl:px-11 py-8 sm:py-9 lg:py-10 2xl:py-11 mt-10 sm:mt-12 xl:mt-14 flex flex-col lg:flex-row lg:items-center justify-between gap-7 lg:gap-10 xl:gap-14 2xl:gap-24">
         <div className="shrink-0">
           <h3 className="font-sans font-extrabold text-[28px] sm:text-[32px] lg:text-[clamp(30px,2.4vw,38px)] text-neutral-950 leading-tight tracking-[-0.02em]">
             Market Update
@@ -176,7 +179,8 @@ export default function InFocusAndMarketUpdateSection({
             </React.Fragment>
           ))}
         </div>
-      </div>
+        </div>
+      )}
     </section>
   );
 }
