@@ -10,6 +10,7 @@ import { fetchCategoryArticlesApi, resolveMediaUrl } from '../../lib/api';
 // Components
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
+import { SkeletonPage } from '../../components/Skeletons';
 import AdBanner from '../../components/AdBanner';
 import SearchModal from '../../components/SearchModal';
 import MobileMenu from '../../components/MobileMenu';
@@ -57,6 +58,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
   const [dbArticles, setDbArticles] = useState<Article[]>([]);
 
   // Pagination for MORE [CATEGORY] section
+  const [catLoading, setCatLoading] = useState(true);
   const [pageState, setPageState] = useState<{ slug: string; page: number }>({
     slug: decodedSlug,
     page: 1,
@@ -66,24 +68,29 @@ export default function CategoryPage({ params }: CategoryPageProps) {
   const moreTechRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setCatLoading(true);
     const controller = new AbortController();
-    fetchCategoryArticlesApi(decodedSlug, 1, 48, controller.signal).then((payload) => {
-      if (controller.signal.aborted) return;
-      if (payload && Array.isArray(payload.articles)) {
-        const seen = new Set<string>();
-        const unique = payload.articles.filter((a) => {
-          const key = (a.title || '').trim().toLowerCase();
-          if (!key) return true;
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        });
-        setDbArticles(unique);
-      } else {
-        setDbArticles([]);
-      }
-      setPageState({ slug: decodedSlug, page: 1 });
-    });
+    fetchCategoryArticlesApi(decodedSlug, 1, 48, controller.signal)
+      .then((payload) => {
+        if (controller.signal.aborted) return;
+        if (payload && Array.isArray(payload.articles)) {
+          const seen = new Set<string>();
+          const unique = payload.articles.filter((a) => {
+            const key = (a.title || '').trim().toLowerCase();
+            if (!key) return true;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+          setDbArticles(unique);
+        } else {
+          setDbArticles([]);
+        }
+        setPageState({ slug: decodedSlug, page: 1 });
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCatLoading(false);
+      });
     return () => controller.abort();
   }, [decodedSlug]);
 
@@ -189,6 +196,11 @@ export default function CategoryPage({ params }: CategoryPageProps) {
         onOpenMenu={() => setIsMenuOpen(true)}
         onOpenSignIn={() => setIsSignInOpen(true)}
       />
+
+      {catLoading ? (
+        <SkeletonPage />
+      ) : (
+        <>
 
       {/* 2. Category Title Banner */}
       <div className="max-w-[1220px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-6 sm:pt-8 pb-6 w-full text-center">
@@ -503,6 +515,9 @@ export default function CategoryPage({ params }: CategoryPageProps) {
           )}
         </div>
       </section>
+
+        </>
+      )}
 
       {/* 14. Global BBC Footer */}
       <Footer />
