@@ -191,7 +191,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       />
 
       {/* 2. Category Title Banner */}
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-6 sm:pt-8 pb-6 w-full text-center">
+      <div className="max-w-[1220px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-6 sm:pt-8 pb-6 w-full text-center">
         {/* Category Heading matching Image 5 slice 1 */}
         <h1 className="font-serif font-black text-3xl sm:text-4xl md:text-5xl text-neutral-900 tracking-tight">
           {categoryTitle}
@@ -199,7 +199,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       </div>
 
       {/* 4. Section 1: Hero 5-Story Grid matching Image 1 */}
-      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pb-10 w-full">
+      <section className="max-w-[1220px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pb-10 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* Left Column: 2 Stacked Stories (lg:col-span-3) */}
           <div className="lg:col-span-3 flex flex-col space-y-6">
@@ -310,7 +310,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       <AdBanner slotId="category-banner-1" type="placeholder" sizeText="1000 x 350" />
 
       {/* 6. Section 2: 2-Card Row (6th & 7th slots) */}
-      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full">
+      <section className="max-w-[1220px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full">
         {/* 2-Card Row */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {(dbArticles.length > 5
@@ -347,7 +347,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       </section>
 
       {/* 7. Section 3: LISTEN Audio Shelf matching Image 3 */}
-      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-6 w-full">
+      <section className="max-w-[1220px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-6 w-full">
         <div className="border-t-2 border-neutral-900 pt-2.5 mb-5">
           <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase">
             LISTEN
@@ -418,7 +418,7 @@ export default function CategoryPage({ params }: CategoryPageProps) {
       <AdBanner slotId="category-banner-2" type="placeholder" sizeText="1000 x 350" />
 
       {/* 13. Section 6: MORE [CATEGORY] (10 articles per page, centered pagination with next arrow) */}
-      <section ref={moreTechRef} className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full scroll-mt-20">
+      <section ref={moreTechRef} className="max-w-[1220px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 py-8 w-full scroll-mt-20">
         <div className="border-t-2 border-neutral-900 pt-2.5 mb-6">
           <h2 className="text-xs sm:text-[13px] font-black text-neutral-900 tracking-wider uppercase">
             MORE {categoryTitle.toUpperCase()}
