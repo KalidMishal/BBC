@@ -115,7 +115,14 @@ export default function Header({
   };
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 110);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled((prev) => {
+        if (!prev && y > 120) return true;
+        if (prev && y < 40) return false;
+        return prev;
+      });
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
