@@ -614,6 +614,10 @@ export default function ArticleDetailPage() {
         metrics={homeData?.marketUpdateMetrics?.length ? homeData.marketUpdateMetrics : undefined}
       />
 
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16">
+        <div className="border-t border-neutral-200" />
+      </div>
+
       <ListenNowSection
         onPlayPodcast={(podcast) => setActivePodcast(podcast)}
         onStopPodcast={() => setActivePodcast(null)}
