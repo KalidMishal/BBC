@@ -53,9 +53,13 @@ export default function SportsCardsSection({
                   />
                 </div>
               )}
-              <div className="font-sans font-bold text-[12.5px] sm:text-[13.5px] lg:text-[clamp(12.5px,0.95vw,15px)] text-[#666666] uppercase tracking-wider mb-1.5 xl:mb-2">
-                {card.category}
-              </div>
+              {(card.keyword1 || card.keyword2) && (
+                <div className="font-sans font-bold text-[12.5px] sm:text-[13.5px] lg:text-[clamp(12.5px,0.95vw,15px)] uppercase tracking-wider mb-1.5 xl:mb-2 flex items-center gap-1.5 flex-wrap">
+                  {card.keyword1 && <span className="text-[#b91c1c]">{card.keyword1}</span>}
+                  {card.keyword1 && card.keyword2 && <span className="text-neutral-400">|</span>}
+                  {card.keyword2 && <span className="text-[#1d4ed8]">{card.keyword2}</span>}
+                </div>
+              )}
               <h3 className="font-sans font-extrabold text-[21px] sm:text-[22px] lg:text-[clamp(19px,1.56vw,25.5px)] leading-[1.16] tracking-[-0.02em] text-neutral-950 group-hover:underline max-w-[330px] lg:max-w-[clamp(242px,19vw,305px)] line-clamp-3">
                 {card.title.split(' ').map((word, wIdx, arr) => (
                   <React.Fragment key={wIdx}>
@@ -73,6 +77,9 @@ export default function SportsCardsSection({
                   {card.summary}
                 </p>
               )}
+              <div className="font-sans font-bold text-[12px] sm:text-[12.5px] text-[#787878] uppercase tracking-wide mt-2.5">
+                {card.category}
+              </div>
             </div>
           </article>
         ))}
