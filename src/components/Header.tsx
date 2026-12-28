@@ -97,6 +97,7 @@ export default function Header({
   };
 
   const [scrolled, setScrolled] = useState(false);
+  const [returningTop, setReturningTop] = useState(false);
   const tickerRef = React.useRef<HTMLDivElement>(null);
 
   const MARKET_TICKER_ITEMS = [
@@ -119,7 +120,11 @@ export default function Header({
       const y = window.scrollY;
       setScrolled((prev) => {
         if (!prev && y > 230) return true;
-        if (prev && y < 120) return false;
+        if (prev && y < 120) {
+          setReturningTop(true);
+          setTimeout(() => setReturningTop(false), 380);
+          return false;
+        }
         return prev;
       });
     };
@@ -131,7 +136,7 @@ export default function Header({
   return (
     <>
       <div className={scrolled ? 'h-[106px] sm:h-[114px]' : 'h-0'} />
-      <div className={`w-full ${scrolled ? 'fixed top-0 left-0 right-0 z-50 animate-slide-down' : 'relative z-50'}`}>
+      <div className={`w-full ${scrolled ? 'fixed top-0 left-0 right-0 z-50 animate-slide-down' : `relative z-50 ${returningTop ? 'animate-slide-down' : ''}`}`}>
       {/* Top LIVE Market Ticker Bar */}
       <div className="w-full bg-white border-b border-neutral-200 text-[11.5px] font-sans">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-8 flex items-center justify-between gap-3">
