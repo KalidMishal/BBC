@@ -76,7 +76,7 @@ export default function FourCategoriesDigestSection({
               className="group cursor-pointer flex flex-col mb-5 xl:mb-6"
             >
               {col.leadArticle.imageUrl && (
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-100 mb-3 2xl:mb-3.5">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-100 border border-neutral-200 mb-3 2xl:mb-3.5">
                   <Image
                     src={col.leadArticle.imageUrl}
                     alt={col.leadArticle.title}
@@ -103,7 +103,7 @@ export default function FourCategoriesDigestSection({
                     }`}
                   >
                     {item.imageUrl && (
-                      <div className="w-[100px] h-[64px] sm:w-[106px] sm:h-[68px] lg:w-[clamp(80px,6.3vw,108px)] lg:h-auto lg:aspect-[100/64] relative overflow-hidden shrink-0 self-start bg-neutral-100">
+                      <div className="w-[100px] h-[64px] sm:w-[106px] sm:h-[68px] lg:w-[clamp(80px,6.3vw,108px)] lg:h-auto lg:aspect-[100/64] relative overflow-hidden shrink-0 self-start bg-neutral-100 border border-neutral-200">
                         <Image
                           src={item.imageUrl}
                           alt={item.title}
