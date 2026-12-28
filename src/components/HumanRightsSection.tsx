@@ -45,6 +45,14 @@ export default function HumanRightsSection({
               </div>
             )}
 
+            {(story1.keyword1 || story1.keyword2) && (
+              <div className="font-sans font-bold text-[12.5px] sm:text-[13px] uppercase tracking-wider mb-1.5 flex items-center gap-1.5 flex-wrap">
+                {story1.keyword1 && <span className="text-[#b91c1c]">{story1.keyword1}</span>}
+                {story1.keyword1 && story1.keyword2 && <span className="text-neutral-400">|</span>}
+                {story1.keyword2 && <span className="text-[#1d4ed8]">{story1.keyword2}</span>}
+              </div>
+            )}
+
             <h3 className="font-sans font-bold text-[22px] sm:text-[24px] md:text-[25px] leading-[1.2] text-neutral-900 group-hover:underline line-clamp-2 sm:line-clamp-3">
               {story1.title}
             </h3>
@@ -77,6 +85,14 @@ export default function HumanRightsSection({
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
                 />
+              </div>
+            )}
+
+            {(story2.keyword1 || story2.keyword2) && (
+              <div className="font-sans font-bold text-[12.5px] sm:text-[13px] uppercase tracking-wider mb-1.5 flex items-center gap-1.5 flex-wrap">
+                {story2.keyword1 && <span className="text-[#b91c1c]">{story2.keyword1}</span>}
+                {story2.keyword1 && story2.keyword2 && <span className="text-neutral-400">|</span>}
+                {story2.keyword2 && <span className="text-[#1d4ed8]">{story2.keyword2}</span>}
               </div>
             )}
 
