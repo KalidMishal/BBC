@@ -28,6 +28,7 @@ import ArticleModal from '../components/ArticleModal';
 import SignInModal from '../components/SignInModal';
 import VideoModal from '../components/VideoModal';
 import AudioPlayerBar from '../components/AudioPlayerBar';
+import { SkeletonPage } from '../components/Skeletons';
 
 import { Article, PodcastItem } from '../types';
 
@@ -44,6 +45,7 @@ export default function BBCCloneHomePage() {
   const [defaultWatchVideo, setDefaultWatchVideo] = useState<(Article & { videoUrl?: string }) | null>(null);
   const [activePodcast, setActivePodcast] = useState<PodcastItem | null>(null);
   const [homeData, setHomeData] = useState<HomeDataPayload | null>(null);
+  const [homeLoading, setHomeLoading] = useState(true);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -53,11 +55,13 @@ export default function BBCCloneHomePage() {
       window.scrollTo(0, 0);
     }
     const controller = new AbortController();
-    fetchHomeData(controller.signal).then((data) => {
-      if (data) {
-        setHomeData(data);
-      }
-    });
+    fetchHomeData(controller.signal)
+      .then((data) => {
+        if (data) {
+          setHomeData(data);
+        }
+      })
+      .finally(() => setHomeLoading(false));
     return () => controller.abort();
   }, []);
 
@@ -86,6 +90,11 @@ export default function BBCCloneHomePage() {
         onOpenMenu={() => setIsMenuOpen(true)}
         onOpenSignIn={() => setIsSignInOpen(true)}
       />
+
+      {homeLoading ? (
+        <SkeletonPage />
+      ) : (
+        <>
 
       {/* 2. Hero News Section (Top 3-column section) */}
       <HeroSection
@@ -192,6 +201,9 @@ export default function BBCCloneHomePage() {
       />
 
       {/* 14. Global BBC Footer */}
+        </>
+      )}
+
       <Footer />
 
       {/* Interactive Modals & Floating Overlays */}
