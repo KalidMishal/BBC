@@ -17,6 +17,33 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const googleToken = params.get('google_token');
+    const googleErr = params.get('error');
+    if (googleErr) {
+      setError('Google sign-in failed. Please try again.');
+      return;
+    }
+    if (!googleToken) return;
+    setLoading(true);
+    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}/auth/me`, {
+      headers: { Authorization: `Bearer ${googleToken}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user) {
+          saveAuthSession(googleToken, data.user);
+          router.push('/');
+        } else {
+          setError('Failed to complete Google sign-in.');
+        }
+      })
+      .catch(() => setError('Failed to complete Google sign-in.'))
+      .finally(() => setLoading(false));
+  }, [router]);
+
   const getRedirectDestination = (role?: string) => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
