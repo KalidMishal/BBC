@@ -202,7 +202,7 @@ function WriterDashboardContent() {
 
   useEffect(() => {
     if (!user?.id) return;
-    fetch(`${API_BASE_URL}/api/writer/quota/${user.id}`, {
+    fetch(`${API_BASE_URL}/writer/quota/${user.id}`, {
       headers: { ...authHeaders() },
     })
       .then((r) => (r.ok ? r.json() : null))
@@ -232,7 +232,7 @@ function WriterDashboardContent() {
     const endTime = new Date(quota.cycle_end).getTime();
     if (nowMs >= endTime && !expiredRefetchRef.current) {
       expiredRefetchRef.current = true;
-      fetch(`${API_BASE_URL}/api/writer/quota/${user.id}`, {
+      fetch(`${API_BASE_URL}/writer/quota/${user.id}`, {
         headers: { ...authHeaders() },
       })
         .then((r) => (r.ok ? r.json() : null))
