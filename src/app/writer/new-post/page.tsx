@@ -3581,7 +3581,7 @@ function WriterNewPostContent() {
             </button>
           </div>
 
-          <article className="max-w-[1280px] mx-auto w-full px-4 sm:px-6 pt-6 sm:pt-8 pb-8">
+          <article className="max-w-[1000px] mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-8">
             <div className="flex items-center justify-between w-full pb-4 mb-6 border-b border-[#e6e6e6]">
               <button
                 type="button"

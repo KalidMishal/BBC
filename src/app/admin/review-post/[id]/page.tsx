@@ -3293,7 +3293,7 @@ export default function AdminReviewPostPage() {
             </div>
           </div>
 
-          <article className="max-w-[1280px] mx-auto w-full px-4 sm:px-6 pt-6 sm:pt-8 pb-8">
+          <article className="max-w-[1000px] mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-8">
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider mb-3">
               <span className="text-[#bb1919]">{mainCategory}</span>
             </div>
