@@ -14,6 +14,7 @@ export interface AdminManagedUser {
   role: UserRole;
   writer_role?: string | null;
   author_account_type?: 'staff' | 'contributor';
+  weekly_submitted?: number;
   is_on_hold?: number | boolean;
   hold_reason?: string | null;
   profile_picture?: string | null;
@@ -582,6 +583,12 @@ export default function UsersTab({ currentUser, onUsersCountChange }: UsersTabPr
                             {u.writer_role}
                           </div>
                         )}
+                        {u.role === 'writer' &&
+                          u.author_account_type === 'contributor' && (
+                            <div className="text-[11px] text-neutral-500 mt-1 font-medium">
+                              Weekly quota: {u.weekly_submitted ?? 0} / 5 submitted
+                            </div>
+                          )}
                       </td>
 
                       <td className="py-3.5 px-4 text-xs text-neutral-500 whitespace-nowrap">
