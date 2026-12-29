@@ -759,7 +759,7 @@ function WriterDashboardContent() {
               Writer Dashboard
             </h1>
             <p className="text-xs sm:text-sm font-medium text-neutral-600 mt-0.5">
-              Welcome back, {firstName} {user.writer_role || 'Writer'}!
+              Welcome back, {firstName} {isContributor ? 'Contributor' : (user.writer_role || 'Writer')}!
             </p>
           </div>
 
