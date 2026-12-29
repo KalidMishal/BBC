@@ -24,6 +24,7 @@ export default function LoginPage() {
     const googleErr = params.get('error');
     if (googleErr) {
       setError('Google sign-in failed. Please try again.');
+      window.history.replaceState({}, '', '/login');
       return;
     }
     if (!googleToken) return;
