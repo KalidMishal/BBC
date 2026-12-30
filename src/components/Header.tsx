@@ -139,7 +139,7 @@ export default function Header({
       <div className={`w-full ${scrolled ? 'fixed top-0 left-0 right-0 z-50 animate-slide-down' : `relative z-50 ${returningTop ? 'animate-slide-down' : ''}`}`}>
       {/* Top LIVE Market Ticker Bar */}
       <div className="w-full bg-white border-b border-neutral-200 text-[11.5px] font-sans">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-8 flex items-center justify-between gap-3">
+        <div className="w-full px-4 sm:px-6 md:px-8 h-9 sm:h-10 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 shrink-0 pr-2 border-r border-neutral-200">
             <span className="w-2 h-2 bg-[#0b8a4e] inline-block" />
             <span className="font-bold text-[#0b8a4e] tracking-wider uppercase text-[10.5px]">LIVE</span>
