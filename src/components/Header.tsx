@@ -101,13 +101,16 @@ export default function Header({
   const tickerRef = React.useRef<HTMLDivElement>(null);
 
   const MARKET_TICKER_ITEMS = [
-    { name: 'Nikkei', value: '60,245.04', change: '-0.61% ↓', up: false },
-    { name: 'Hang Seng', value: '22,697.41', change: '+0.46% ↑', up: true },
-    { name: 'Shanghai', value: '3,557.74', change: '-0.72% ↓', up: false },
-    { name: 'S&P 500', value: '7,430.93', change: '+0.71% ↑', up: true },
-    { name: 'NASDAQ', value: '25,187.15', change: '+0.63% ↑', up: true },
-    { name: 'BSE Sensex', value: '82,141.19', change: '-0.99% ↓', up: false },
-    { name: 'Gold', value: '2,321.10', change: '+0.54% ↑', up: true },
+    { name: 'Nikkei', value: '61,060.46', change: '+0.50% ↑', up: true },
+    { name: 'Hang Seng', value: '22,723.81', change: '+1.01% ↑', up: true },
+    { name: 'Shanghai', value: '3,583.57', change: '+0.59% ↑', up: true },
+    { name: 'S&P 500', value: '7,356.81', change: '-0.49% ↓', up: false },
+    { name: 'NASDAQ', value: '24,777.27', change: '-0.64% ↓', up: false },
+    { name: 'BSE Sensex', value: '81,642.69', change: '-0.66% ↓', up: false },
+    { name: 'Gold', value: '$3,546.20', change: '-0.51% ↓', up: false },
+    { name: 'Crude Oil', value: '$76.85', change: '-2.63% ↓', up: false },
+    { name: 'Bitcoin', value: '$48,736.37', change: '+1.23% ↑', up: true },
+    { name: 'Ethereum', value: '$1,572.62', change: '+2.02% ↑', up: true },
   ];
 
   const scrollTicker = (dir: 'left' | 'right') => {
@@ -159,11 +162,11 @@ export default function Header({
             ))}
           </div>
 
-          <div className="hidden sm:flex items-center gap-1.5 shrink-0 pl-2">
+          <div className="hidden sm:flex items-center gap-1 shrink-0 pl-2">
             <button
               type="button"
               onClick={() => scrollTicker('left')}
-              className="p-0.5 text-neutral-500 hover:text-black cursor-pointer"
+              className="px-1.5 py-0.5 text-base sm:text-lg leading-none font-bold text-neutral-600 hover:text-black cursor-pointer"
               aria-label="Scroll markets left"
             >
               ‹
@@ -171,7 +174,7 @@ export default function Header({
             <button
               type="button"
               onClick={() => scrollTicker('right')}
-              className="p-0.5 text-neutral-500 hover:text-black cursor-pointer"
+              className="px-1.5 py-0.5 text-base sm:text-lg leading-none font-bold text-neutral-600 hover:text-black cursor-pointer"
               aria-label="Scroll markets right"
             >
               ›
