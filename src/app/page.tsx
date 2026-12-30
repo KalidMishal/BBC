@@ -189,7 +189,7 @@ export default function BBCCloneHomePage() {
 
       {/* 12. Listen Now matching media_1794035802116_4ce202c6 */}
       <ListenNowSection
-        onPlayPodcast={(podcast) => setActivePodcast(podcast)}
+        
         featuredPodcast={homeData?.listenNowFeaturedPodcast ?? undefined}
         episodes={homeData?.listenNowEpisodes?.length ? homeData.listenNowEpisodes : undefined}
       />
@@ -235,10 +235,7 @@ export default function BBCCloneHomePage() {
         onClose={() => setActiveVideo(null)}
       />
 
-      <AudioPlayerBar
-        podcast={activePodcast}
-        onClose={() => setActivePodcast(null)}
-      />
+      
     </main>
   );
 }

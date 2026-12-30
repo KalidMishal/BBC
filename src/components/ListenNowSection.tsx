@@ -12,6 +12,7 @@ import {
 import { getAuthToken, getStoredUser } from '../lib/auth';
 import { API_BASE_URL, resolveMediaUrl } from '../lib/api';
 import { fetchSavedPodcasts, toggleSavedPodcast } from '../lib/savedPodcasts';
+import { usePodcastPlayer } from '../context/PodcastPlayerContext';
 import { PodcastItem } from '../types';
 
 function formatPodcastDuration(raw?: string): string {
@@ -44,13 +45,16 @@ interface ListenNowSectionProps {
 }
 
 export default function ListenNowSection({
-  onPlayPodcast,
+  onPlayPodcast: propOnPlayPodcast,
   onStopPodcast,
-  activePodcastId,
+  activePodcastId: propActivePodcastId,
   featuredPodcast = listenNowFeaturedPodcast,
   episodes = listenNowEpisodes
 }: ListenNowSectionProps) {
   const router = useRouter();
+  const { activePodcast: globalActivePodcast, isPlaying: globalIsPlaying, playPodcast: globalPlayPodcast } = usePodcastPlayer();
+  const onPlayPodcast = propOnPlayPodcast || globalPlayPodcast;
+  const activePodcastId = propActivePodcastId !== undefined ? propActivePodcastId : (globalIsPlaying ? globalActivePodcast?.id ?? null : null);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [adminPodcasts, setAdminPodcasts] = useState<any[]>([]);
 

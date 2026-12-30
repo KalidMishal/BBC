@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { PodcastPlayerProvider } from "../context/PodcastPlayerContext";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -53,7 +54,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-white text-neutral-900 font-sans antialiased" suppressHydrationWarning>
-        {children}
+        <PodcastPlayerProvider>{children}</PodcastPlayerProvider>
       </body>
     </html>
   );
