@@ -23,6 +23,25 @@ export function usePodcastPlayer() {
   return useContext(PodcastPlayerContext);
 }
 
+function getPodcastEmbedUrl(url?: string): { type: 'spotify' | 'apple' | 'audio'; src: string } | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (trimmed.includes('open.spotify.com/')) {
+    const embedSrc = trimmed.includes('open.spotify.com/embed/')
+      ? trimmed
+      : trimmed.replace('open.spotify.com/', 'open.spotify.com/embed/');
+    return { type: 'spotify', src: embedSrc };
+  }
+  if (trimmed.includes('podcasts.apple.com/')) {
+    const embedSrc = trimmed.includes('embed.podcasts.apple.com/')
+      ? trimmed
+      : trimmed.replace('podcasts.apple.com/', 'embed.podcasts.apple.com/');
+    return { type: 'apple', src: embedSrc };
+  }
+  return { type: 'audio', src: trimmed };
+}
+
 function formatTime(secs: number): string {
   if (!Number.isFinite(secs) || secs < 0) return '0:00';
   const m = Math.floor(secs / 60);
@@ -95,14 +114,16 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   useEffect(() => {
     if (!activePodcast || !audioRef.current) return;
     const audio = audioRef.current;
-    const src = (activePodcast as PodcastItem & { audioUrl?: string }).audioUrl || '';
-    if (src) {
-      audio.src = src;
+    const rawUrl = (activePodcast as PodcastItem & { audioUrl?: string }).audioUrl || '';
+    const embed = getPodcastEmbedUrl(rawUrl);
+    if (embed?.type === 'audio' && embed.src) {
+      audio.src = embed.src;
       audio.play().catch(() => {
         setIsPlaying(false);
       });
     } else {
-      setIsPlaying(false);
+      audio.pause();
+      audio.src = '';
     }
   }, [activePodcast]);
 
@@ -158,6 +179,10 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   };
 
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const activeEmbed = getPodcastEmbedUrl(
+    (activePodcast as (PodcastItem & { audioUrl?: string }) | null)?.audioUrl
+  );
+  const isIframeEmbed = activeEmbed?.type === 'spotify' || activeEmbed?.type === 'apple';
 
   return (
     <PodcastPlayerContext.Provider value={{ activePodcast, isPlaying, playPodcast, closePlayer }}>
@@ -200,18 +225,20 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={togglePlayPause}
-                  aria-label={isPlaying ? 'Pause' : 'Play'}
-                  className="w-10 h-10 rounded-full bg-[#0d4a75] hover:bg-[#093657] text-white flex items-center justify-center shadow transition-colors cursor-pointer"
-                >
-                  {isPlaying ? (
-                    <Pause className="w-4 h-4 fill-white" />
-                  ) : (
-                    <Play className="w-4 h-4 fill-white ml-0.5" />
-                  )}
-                </button>
+                {!isIframeEmbed && (
+                  <button
+                    type="button"
+                    onClick={togglePlayPause}
+                    aria-label={isPlaying ? 'Pause' : 'Play'}
+                    className="w-10 h-10 rounded-full bg-[#0d4a75] hover:bg-[#093657] text-white flex items-center justify-center shadow transition-colors cursor-pointer"
+                  >
+                    {isPlaying ? (
+                      <Pause className="w-4 h-4 fill-white" />
+                    ) : (
+                      <Play className="w-4 h-4 fill-white ml-0.5" />
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setIsMinimized(true)}
@@ -231,26 +258,40 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
               </div>
             </div>
 
-            {/* Progress Bar */}
-            <div className="mt-2.5 flex items-center gap-2.5">
-              <span className="text-[10px] font-mono text-neutral-500 w-8 text-right shrink-0">
-                {formatTime(currentTime)}
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={duration || 100}
-                value={currentTime}
-                onChange={handleSeek}
-                className="w-full h-1.5 accent-[#0d4a75] cursor-pointer rounded-full"
-                style={{
-                  background: `linear-gradient(to right, #0d4a75 ${progressPct}%, #e5e7eb ${progressPct}%)`,
-                }}
-              />
-              <span className="text-[10px] font-mono text-neutral-500 w-8 shrink-0">
-                {duration > 0 ? formatTime(duration) : activePodcast.episodeDuration || '0:00'}
-              </span>
-            </div>
+            {/* Embed Player (Spotify / Apple Podcasts) or Audio Progress Bar */}
+            {isIframeEmbed && activeEmbed ? (
+              <div className="mt-2.5 overflow-hidden rounded-xl border border-gray-200">
+                <iframe
+                  src={activeEmbed.src}
+                  width="100%"
+                  height={activeEmbed.type === 'spotify' ? 80 : 150}
+                  allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
+                  sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
+                  className="w-full border-0 block"
+                  title={activePodcast.title}
+                />
+              </div>
+            ) : (
+              <div className="mt-2.5 flex items-center gap-2.5">
+                <span className="text-[10px] font-mono text-neutral-500 w-8 text-right shrink-0">
+                  {formatTime(currentTime)}
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={duration || 100}
+                  value={currentTime}
+                  onChange={handleSeek}
+                  className="w-full h-1.5 accent-[#0d4a75] cursor-pointer rounded-full"
+                  style={{
+                    background: `linear-gradient(to right, #0d4a75 ${progressPct}%, #e5e7eb ${progressPct}%)`,
+                  }}
+                />
+                <span className="text-[10px] font-mono text-neutral-500 w-8 shrink-0">
+                  {duration > 0 ? formatTime(duration) : activePodcast.episodeDuration || '0:00'}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       )}
