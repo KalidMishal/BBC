@@ -17,6 +17,7 @@ import ProfileDrawer from '../../../components/ProfileDrawer';
 import ReaderProfileSettingsModal from '../../../components/ReaderProfileSettingsModal';
 import { SkeletonPage, SkeletonArticleCard, Spinner } from '../../../components/Skeletons';
 import { API_BASE_URL, resolveMediaUrl } from '../../../lib/api';
+import ListenNowSection from '../../../components/ListenNowSection';
 import {
   authHeaders,
   clearAuthSession,
@@ -914,7 +915,7 @@ function ReaderDashboardContent() {
                   activeTab === 'PODCASTS' ? 'text-[#4a4a4a]' : 'text-[#005fcc]'
                 }`}
               />
-              <span>Saved Podcasts</span>
+              <span>Listen Podcasts</span>
             </button>
 
             <button
@@ -1188,156 +1189,10 @@ function ReaderDashboardContent() {
               </div>
             )}
 
-            {/* TAB 2: SAVED PODCASTS */}
+            {/* TAB 2: LISTEN PODCASTS */}
             {activeTab === 'PODCASTS' && (
               <div>
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 pb-4 border-b border-neutral-200">
-                  <div>
-                    <h2 className="text-[26px] sm:text-[30px] font-bold text-[#141414] leading-tight">
-                      Saved Podcasts
-                    </h2>
-                    <p className="text-sm text-neutral-600 mt-1">
-                      Episodes and briefings saved from WSN Listen Now ({savedPodcasts.length}).
-                    </p>
-                  </div>
-                  <Link
-                    href="/"
-                    className="inline-flex items-center justify-center px-4 py-2 bg-black text-white text-xs font-bold uppercase tracking-wider hover:bg-neutral-800 transition-colors shrink-0"
-                  >
-                    Browse Audio
-                  </Link>
-                </div>
-
-                {loadingPodcasts ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <SkeletonArticleCard />
-                    <SkeletonArticleCard />
-                  </div>
-                ) : savedPodcasts.length === 0 ? (
-                  <div className="border border-neutral-200 bg-[#fafafa] p-8 text-center mb-8">
-                    <div className="w-11 h-11 mx-auto mb-3.5 rounded-full bg-neutral-200/70 flex items-center justify-center text-neutral-600">
-                      <Headphones className="w-5 h-5" />
-                    </div>
-                    <h3 className="text-lg font-bold text-[#141414] mb-1.5">
-                      No saved podcasts yet
-                    </h3>
-                    <p className="text-sm text-neutral-600 max-w-md mx-auto">
-                      Click Save on any podcast in Listen Now on the home page—or save one of the episodes below—to build your listening queue.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-4 mb-10">
-                    {savedPodcasts.map((pod) => (
-                      <div
-                        key={pod.id}
-                        className="border border-neutral-200 bg-white p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 hover:shadow-sm transition-shadow"
-                      >
-                        <div className="relative w-full sm:w-32 aspect-[16/10] bg-neutral-900 overflow-hidden shrink-0">
-                          <img
-                            src={resolveMediaUrl(pod.imageUrl, '/listen-global-briefing.jpg')}
-                            alt={pod.title}
-                            onError={(e) => {
-                              (e.currentTarget as HTMLImageElement).src = '/listen-global-briefing.jpg';
-                            }}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                            {pod.category || pod.badge || 'WSN PODCAST'}
-                            {pod.episodeDuration ? ` · ${pod.episodeDuration}` : ''}
-                          </div>
-                          <h3 className="font-serif font-bold text-lg text-[#141414] leading-snug mt-0.5">
-                            {pod.title}
-                          </h3>
-                          {(pod.subtitle || pod.summary) && (
-                            <p className="text-xs text-neutral-600 mt-1 line-clamp-2">
-                              {pod.subtitle || pod.summary}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                          <button
-                            type="button"
-                            onClick={() => setActivePodcast(pod)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-black text-white text-xs font-bold hover:bg-neutral-800 transition-colors cursor-pointer"
-                          >
-                            <Play className="w-3.5 h-3.5 fill-white" />
-                            <span>Listen Now</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleTogglePodcast(pod)}
-                            disabled={busyPodcastId === pod.id}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-[#005fcc] hover:text-[#bb1919] hover:underline cursor-pointer disabled:opacity-50"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>{busyPodcastId === pod.id ? 'Removing...' : 'Remove'}</span>
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Discover / Quick-Save BBC Podcasts */}
-                <div className="pt-5 border-t border-neutral-200">
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-600 mb-4">
-                    Recommended WSN Podcasts
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {recommendedPodcasts.map((pod) => {
-                      const isSaved = savedPodcastIds.has(pod.id);
-                      return (
-                        <div
-                          key={pod.id}
-                          className="border border-neutral-200 p-3.5 flex items-center gap-3.5 bg-[#fafafa]"
-                        >
-                          <img
-                            src={pod.imageUrl}
-                            alt={pod.title}
-                            className="w-16 h-12 object-cover bg-neutral-200 shrink-0"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 truncate">
-                              {pod.category || 'PODCAST'}
-                            </div>
-                            <h4 className="font-bold text-sm text-[#141414] truncate">
-                              {pod.title}
-                            </h4>
-                            <div className="text-[11px] text-neutral-500">
-                              {pod.episodeDuration || '25 mins'}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => setActivePodcast(pod)}
-                              aria-label={`Play ${pod.title}`}
-                              className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center hover:bg-neutral-800 cursor-pointer"
-                            >
-                              <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleTogglePodcast(pod)}
-                              disabled={busyPodcastId === pod.id}
-                              className={`text-xs font-bold px-2.5 py-1.5 border transition-colors cursor-pointer ${
-                                isSaved
-                                  ? 'border-[#bb1919] bg-red-50 text-[#bb1919]'
-                                  : 'border-neutral-300 bg-white text-[#005fcc] hover:border-[#005fcc]'
-                              }`}
-                            >
-                              {isSaved ? 'Saved' : 'Save'}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                <ListenNowSection />
               </div>
             )}
 

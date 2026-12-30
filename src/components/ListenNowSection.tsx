@@ -146,14 +146,6 @@ export default function ListenNowSection({
           <h2 className="font-sans font-extrabold text-[40px] sm:text-[44px] lg:text-[46px] xl:text-[48px] 2xl:text-[53px] text-neutral-950 tracking-[-0.02em] leading-none">
             Listen Now
           </h2>
-
-          <Link
-            href="/news"
-            className="font-sans font-bold text-[17px] sm:text-[18.5px] xl:text-[20.5px] 2xl:text-[22.5px] text-neutral-950 hover:text-black hover:underline flex items-center gap-2 transition shrink-0"
-          >
-            <span>Explore Audio</span>
-            <span className="text-[21px] sm:text-[23px] xl:text-[24px] 2xl:text-[27px] font-normal leading-none">→</span>
-          </Link>
         </div>
 
         <p className="font-sans font-medium text-[16.5px] sm:text-[18.5px] xl:text-[21.5px] 2xl:text-[24px] text-[#525252] mt-3 2xl:mt-4 leading-snug">
@@ -189,19 +181,6 @@ export default function ListenNowSection({
               <span className="font-extrabold">Listen Now</span>
               <span className="text-neutral-400 font-light">|</span>
               <span className="font-normal text-neutral-200">{activeFeatured.episodeDuration || '27 mins'}</span>
-              <button
-                type="button"
-                onClick={(e) => handleToggleSave(e, activeFeatured)}
-                aria-label={isFeaturedSaved ? 'Remove podcast from saved' : 'Save podcast'}
-                className={`ml-1 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
-                  isFeaturedSaved
-                    ? 'border-white bg-white text-black'
-                    : 'border-white/40 bg-black/40 text-white hover:border-white hover:bg-white/15'
-                }`}
-              >
-                <Bookmark className={`w-3.5 h-3.5 ${isFeaturedSaved ? 'fill-current' : ''}`} />
-                <span>{isFeaturedSaved ? 'Saved' : 'Save'}</span>
-              </button>
             </div>
           </div>
 
@@ -270,19 +249,6 @@ export default function ListenNowSection({
                 </h4>
                 <div className="font-sans font-medium text-[14.5px] sm:text-[16px] xl:text-[17px] 2xl:text-[18.5px] text-[#666666] mt-1 2xl:mt-1.5 flex items-center gap-3">
                   <span>{ep.episodeDuration}</span>
-                  <button
-                    type="button"
-                    onClick={(e) => handleToggleSave(e, ep)}
-                    aria-label={savedIds.includes(ep.id) ? 'Remove podcast from saved' : 'Save podcast'}
-                    className={`inline-flex items-center gap-1 text-xs font-bold transition-colors cursor-pointer ${
-                      savedIds.includes(ep.id)
-                        ? 'text-[#bb1919]'
-                        : 'text-neutral-500 hover:text-black'
-                    }`}
-                  >
-                    <Bookmark className={`w-3.5 h-3.5 ${savedIds.includes(ep.id) ? 'fill-current' : ''}`} />
-                    <span>{savedIds.includes(ep.id) ? 'Saved' : 'Save'}</span>
-                  </button>
                 </div>
               </div>
             </article>

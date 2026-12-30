@@ -271,7 +271,7 @@ export default function ProfileDrawer({
                     onClick={handleSavedPodcastsClick}
                     className="w-full text-left px-2.5 py-2 rounded-md text-[15px] font-medium text-gray-800 hover:text-black hover:bg-gray-100 cursor-pointer transition-colors focus:outline-none"
                   >
-                    Saved Podcasts
+                    Listen Podcasts
                   </button>
                 </div>
               )}
