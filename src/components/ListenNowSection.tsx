@@ -37,7 +37,7 @@ function formatPodcastDuration(raw?: string): string {
 }
 
 interface ListenNowSectionProps {
-  onPlayPodcast?: (podcast: PodcastItem) => void;
+  onPlayPodcast?: (podcast: PodcastItem, list?: PodcastItem[]) => void;
   onStopPodcast?: () => void;
   activePodcastId?: string | null;
   featuredPodcast?: PodcastItem;
@@ -160,7 +160,7 @@ export default function ListenNowSection({
       <div className="grid grid-cols-1 lg:grid-cols-[49.5%_1fr] gap-7 lg:gap-7 xl:gap-8 items-stretch">
         {/* Left Column: Featured Podcast Card matching media_1794331118729_0d3af247.jpg */}
         <div
-          onClick={() => onPlayPodcast?.(activeFeatured)}
+          onClick={() => onPlayPodcast?.(activeFeatured, [activeFeatured, ...activeEpisodes])}
           className="bg-gradient-to-br from-[#1f2023] via-[#1b1b1e] to-[#161618] text-white p-7 sm:p-10 xl:p-11 2xl:p-13 flex flex-col justify-between group cursor-pointer relative overflow-hidden min-h-[360px] sm:min-h-[410px] lg:min-h-[395px] xl:min-h-[455px] 2xl:min-h-[510px]"
         >
           <div className="relative z-10 max-w-[295px] sm:max-w-[355px] xl:max-w-[375px] 2xl:max-w-[405px]">
@@ -210,7 +210,7 @@ export default function ListenNowSection({
           {activeEpisodes.map((ep) => (
             <article
               key={ep.id}
-              onClick={() => onPlayPodcast?.(ep)}
+              onClick={() => onPlayPodcast?.(ep, [activeFeatured, ...activeEpisodes])}
               className="group cursor-pointer flex items-center gap-3.5 sm:gap-4"
             >
               {ep.imageUrl && (
@@ -231,7 +231,7 @@ export default function ListenNowSection({
                   if (activePodcastId === ep.id && onStopPodcast) {
                     onStopPodcast();
                   } else {
-                    onPlayPodcast?.(ep);
+                    onPlayPodcast?.(ep, [activeFeatured, ...activeEpisodes]);
                   }
                 }}
                 aria-label={activePodcastId === ep.id ? 'Stop podcast' : 'Play podcast'}

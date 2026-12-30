@@ -2,13 +2,13 @@
 
 import React, { createContext, useContext, useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { Play, Pause, ChevronDown, ChevronUp, X, ArrowLeft, AudioLines } from 'lucide-react';
+import { Play, Pause, ChevronDown, ChevronUp, X, ArrowLeft, AudioLines, SkipBack, SkipForward } from 'lucide-react';
 import type { PodcastItem } from '../types';
 
 interface PodcastPlayerContextValue {
   activePodcast: PodcastItem | null;
   isPlaying: boolean;
-  playPodcast: (podcast: PodcastItem) => void;
+  playPodcast: (podcast: PodcastItem, list?: PodcastItem[]) => void;
   closePlayer: () => void;
 }
 
@@ -53,6 +53,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   const router = useRouter();
   const pathname = usePathname();
   const [activePodcast, setActivePodcast] = useState<PodcastItem | null>(null);
+  const [playlist, setPlaylist] = useState<PodcastItem[]>([]);
   const [sourcePath, setSourcePath] = useState<string>('/');
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -72,7 +73,10 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   }>({ dragging: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0 });
 
   const playPodcast = useCallback(
-    (podcast: PodcastItem) => {
+    (podcast: PodcastItem, list?: PodcastItem[]) => {
+      if (list && list.length > 0) {
+        setPlaylist(list);
+      }
       if (activePodcast?.id === podcast.id) {
         if (audioRef.current) {
           if (isPlaying) {
@@ -147,6 +151,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
     const rect = e.currentTarget.getBoundingClientRect();
     dragRef.current = {
       dragging: true,
@@ -184,6 +189,28 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   );
   const isIframeEmbed = activeEmbed?.type === 'spotify' || activeEmbed?.type === 'apple';
 
+  const currentIndex = activePodcast ? playlist.findIndex((p) => p.id === activePodcast.id) : -1;
+  const hasPrev = currentIndex > 0;
+  const hasNext = currentIndex >= 0 && currentIndex < playlist.length - 1;
+
+  const handlePrev = () => {
+    if (!hasPrev) return;
+    const prev = playlist[currentIndex - 1];
+    setActivePodcast(prev);
+    setCurrentTime(0);
+    setDuration(0);
+    setIsPlaying(true);
+  };
+
+  const handleNext = () => {
+    if (!hasNext) return;
+    const next = playlist[currentIndex + 1];
+    setActivePodcast(next);
+    setCurrentTime(0);
+    setDuration(0);
+    setIsPlaying(true);
+  };
+
   return (
     <PodcastPlayerContext.Provider value={{ activePodcast, isPlaying, playPodcast, closePlayer }}>
       {children}
@@ -196,8 +223,12 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
         className="hidden"
       />
 
-      {activePodcast && !isMinimized && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[95] w-[calc(100%-24px)] max-w-[540px] flex flex-col items-center pointer-events-none">
+      {activePodcast && (
+        <div
+          className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-[95] w-[calc(100%-24px)] max-w-[540px] flex flex-col items-center transition-all duration-200 ${
+            isMinimized ? 'opacity-0 pointer-events-none translate-y-4 invisible' : 'pointer-events-none'
+          }`}
+        >
           {/* Back to Podcast pill */}
           <button
             type="button"
@@ -224,7 +255,16 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  disabled={!hasPrev}
+                  aria-label="Previous podcast"
+                  className="w-8 h-8 rounded-full hover:bg-gray-100 disabled:opacity-30 text-neutral-700 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <SkipBack className="w-4 h-4" />
+                </button>
                 {!isIframeEmbed && (
                   <button
                     type="button"
@@ -239,6 +279,15 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
                     )}
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  disabled={!hasNext}
+                  aria-label="Next podcast"
+                  className="w-8 h-8 rounded-full hover:bg-gray-100 disabled:opacity-30 text-neutral-700 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <SkipForward className="w-4 h-4" />
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsMinimized(true)}
