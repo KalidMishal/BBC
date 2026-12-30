@@ -132,6 +132,10 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   }, [activePodcast]);
 
   const togglePlayPause = () => {
+    if (isIframeEmbed) {
+      setIsPlaying((prev) => !prev);
+      return;
+    }
     if (!audioRef.current) return;
     if (isPlaying) {
       audioRef.current.pause();
@@ -151,7 +155,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return;
+    if ((e.target as HTMLElement).closest('[data-expand-btn]')) return;
     const rect = e.currentTarget.getBoundingClientRect();
     dragRef.current = {
       dragging: true,
@@ -311,11 +315,11 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
             {isIframeEmbed && activeEmbed ? (
               <div className="mt-2.5 overflow-hidden rounded-xl border border-gray-200">
                 <iframe
-                  src={activeEmbed.src}
+                  src={isPlaying ? activeEmbed.src : 'about:blank'}
                   width="100%"
                   height={activeEmbed.type === 'spotify' ? 80 : 150}
                   allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
-                  sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
+                  sandbox="allow-forms allow-same-origin allow-scripts allow-storage-access-by-user-activation"
                   className="w-full border-0 block"
                   title={activePodcast.title}
                 />
@@ -375,6 +379,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
             </button>
             <button
               type="button"
+              data-expand-btn="true"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsMinimized(false);
