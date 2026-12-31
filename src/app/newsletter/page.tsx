@@ -14,6 +14,7 @@ export default function NewsletterPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [isSubscribedSuccess, setIsSubscribedSuccess] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -69,10 +70,7 @@ export default function NewsletterPage() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setStatusMessage({
-          type: 'success',
-          text: data.message || 'Successfully subscribed to Washington States Newsletters!',
-        });
+        setIsSubscribedSuccess(true);
         setEmail('');
       } else {
         setStatusMessage({
@@ -97,7 +95,28 @@ export default function NewsletterPage() {
       <MobileMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} onOpenSearch={() => {}} />
 
       <main className="flex-1 w-full">
-        {/* Top Banner */}
+        {isSubscribedSuccess ? (
+          <section className="max-w-[540px] mx-auto px-4 py-20 sm:py-28 text-center">
+            <div className="w-16 h-16 rounded-full border-2 border-emerald-500 text-emerald-500 flex items-center justify-center mx-auto mb-6">
+              <Check className="w-8 h-8 stroke-[2.5]" />
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-[#141414] tracking-tight mb-3">
+              You&apos;re all signed up!
+            </h1>
+            <p className="text-sm text-neutral-500 leading-relaxed max-w-[400px] mx-auto mb-8">
+              Thanks for subscribing. Check your inbox to confirm your subscription and start
+              receiving the best of our reporting.
+            </p>
+            <Link
+              href="/"
+              className="inline-flex items-center justify-center bg-[#cc0000] hover:bg-[#a80000] text-white text-[11px] font-bold tracking-[0.08em] uppercase px-7 py-3 rounded-[2px] transition-colors"
+            >
+              BACK TO HOME
+            </Link>
+          </section>
+        ) : (
+          <>
+            {/* Top Banner */}
         <section className="border-b border-gray-200 bg-[#fafafa] py-12 sm:py-16 px-4 text-center">
           <h1 className="font-serif text-3xl sm:text-4xl md:text-[42px] font-bold tracking-[0.22em] text-[#bb1919] uppercase">
             NEWSLETTERS
@@ -220,6 +239,8 @@ export default function NewsletterPage() {
             </div>
           )}
         </section>
+          </>
+        )}
       </main>
 
       <Footer />
