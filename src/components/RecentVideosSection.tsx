@@ -76,7 +76,7 @@ function formatVideoDurationLabel(raw?: string): string {
   return trimmed;
 }
 
-  const baseFive = candidateVideos.slice(0, 5);
+  const baseFive = candidateVideos.length > 5 ? candidateVideos.slice(1, 6) : candidateVideos.slice(0, 5);
   const displayedVideos = baseFive.map((fallback, idx) => {
     const slotNum = idx + 1;
     const adminItem = adminSlots.find((s) => Number(s.slot_number) === slotNum);

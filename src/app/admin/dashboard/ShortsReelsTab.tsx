@@ -373,7 +373,7 @@ export default function ShortsReelsTab() {
     }
   };
 
-  const videoSlots = [1, 2, 3, 4, 5];
+  const videoSlots = [1, 2, 3, 4, 5, 6];
   const podcastSlots = [1, 2, 3, 4];
 
   const handleVideoUrlChange = (val: string) => {
@@ -849,7 +849,7 @@ export default function ShortsReelsTab() {
         <div className="bg-white border border-slate-200/90 rounded-xl shadow-xs p-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
             <h3 className="text-base font-bold text-[#141414]">
-              Current Shorts &amp; Reels (5 Dedicated Slots)
+              Current Shorts &amp; Reels (6 Dedicated Slots)
             </h3>
             <button
               type="button"
