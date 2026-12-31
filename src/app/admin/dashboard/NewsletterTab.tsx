@@ -115,8 +115,17 @@ export default function NewsletterTab() {
       {loading ? (
         <div className="p-8 text-center text-sm text-neutral-500">Loading subscribers...</div>
       ) : subscribers.length === 0 ? (
-        <div className="p-10 text-center text-sm text-neutral-500">
-          No newsletter subscribers yet.
+        <div className="p-10 text-center">
+          <span className="inline-block px-3 py-1 rounded-full bg-gray-100 text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-3">
+            WSN Module Placeholder
+          </span>
+          <h3 className="text-xl font-bold text-[#141414] mb-2">
+            Newsletter &mdash; Coming Soon
+          </h3>
+          <p className="text-xs text-neutral-500 max-w-md mx-auto leading-relaxed">
+            Scheduled reader briefings and WSN editorial newsletter editions. This workspace slot is
+            reserved for upcoming WSN Clone enhancements.
+          </p>
         </div>
       ) : (
         <div className="overflow-x-auto">
