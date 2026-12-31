@@ -80,7 +80,7 @@ export default function PoliticsAndTrendingSection({
                   />
                 </div>
               )}
-              <div className="font-sans font-bold text-[13.5px] sm:text-[14px] text-neutral-600 uppercase tracking-wider mb-1.5">
+              <div className="font-sans font-bold text-[13.5px] sm:text-[14px] text-[#bb1919] uppercase tracking-wider mb-1.5">
                 {article.category}
               </div>
               <h3 className="font-sans font-bold text-[19px] sm:text-[20px] md:text-[20.5px] leading-[1.25] text-neutral-900 group-hover:underline line-clamp-3">
@@ -109,10 +109,10 @@ export default function PoliticsAndTrendingSection({
         {/* Left Side: EU Leaders Horizontal Feature */}
         <article
           onClick={() => onArticleClick?.(resolvedEuStory)}
-          className="group cursor-pointer flex flex-col sm:flex-row gap-4 sm:gap-6 lg:gap-6 xl:gap-7 items-stretch lg:self-end w-full"
+          className="group cursor-pointer flex flex-col sm:flex-row gap-4 sm:gap-6 lg:gap-6 xl:gap-7 items-stretch w-full"
         >
           {resolvedEuStory.imageUrl && (
-            <div className="relative aspect-[16/10] sm:aspect-auto lg:aspect-[16/10] w-full sm:w-[300px] md:w-[330px] lg:w-[47%] xl:w-[49%] shrink-0 overflow-hidden bg-neutral-100 sm:min-h-[240px] lg:min-h-0">
+            <div className="relative aspect-[16/10] sm:aspect-auto lg:aspect-[16/11] w-full sm:w-[300px] md:w-[330px] lg:w-[47%] xl:w-[49%] shrink-0 overflow-hidden bg-neutral-100 sm:min-h-[250px] lg:min-h-[270px]">
               <Image
                 src={resolvedEuStory.imageUrl}
                 alt={resolvedEuStory.imageAlt || resolvedEuStory.title}
@@ -124,7 +124,7 @@ export default function PoliticsAndTrendingSection({
 
           <div className="flex flex-col justify-between py-0.5 sm:py-1 flex-1 min-w-0">
             <div>
-              <div className="font-sans font-bold text-[13.5px] sm:text-[14px] text-neutral-600 uppercase tracking-wider mb-1.5">
+              <div className="font-sans font-bold text-[13.5px] sm:text-[14px] text-[#bb1919] uppercase tracking-wider mb-1.5">
                 {resolvedEuStory.category}
               </div>
               <h3 className="font-sans font-extrabold text-[27px] sm:text-[29px] md:text-[31px] lg:text-[29px] xl:text-[34px] 2xl:text-[36px] leading-[1.15] tracking-[-0.015em] text-neutral-950 group-hover:underline max-w-[405px] line-clamp-3">

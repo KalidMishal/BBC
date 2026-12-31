@@ -160,7 +160,7 @@ export default function HeroSection({
                   onClick={() => onArticleClick?.(story)}
                   className="group cursor-pointer flex flex-col"
                 >
-                  <h3 className="font-sans font-bold text-[18.5px] sm:text-[19.5px] lg:text-[15.5px] xl:text-[19px] 2xl:text-[21px] text-neutral-900 group-hover:underline leading-[1.2] line-clamp-2">
+                  <h3 className="font-sans font-bold text-[17px] sm:text-[18px] lg:text-[14.5px] xl:text-[17.5px] 2xl:text-[19.5px] text-neutral-900 group-hover:underline leading-[1.2] line-clamp-2">
                     {story.title}
                   </h3>
                   <div className="flex items-center space-x-1.5 font-sans text-[12.5px] sm:text-[13px] lg:text-[11px] xl:text-[12.5px] 2xl:text-[13.5px] text-neutral-600 font-bold uppercase tracking-wider mt-1.5 xl:mt-2">
