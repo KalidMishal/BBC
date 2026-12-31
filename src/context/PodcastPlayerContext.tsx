@@ -60,6 +60,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   // Draggable position for minimized bubble (bottom-right default)
   const [bubblePos, setBubblePos] = useState<{ x: number; y: number } | null>(null);
@@ -133,7 +134,16 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
 
   const togglePlayPause = () => {
     if (isIframeEmbed) {
-      setIsPlaying((prev) => !prev);
+      if (activeEmbed?.type === 'spotify' && iframeRef.current?.contentWindow) {
+        const nextPlaying = !isPlaying;
+        iframeRef.current.contentWindow.postMessage(
+          { command: nextPlaying ? 'play' : 'pause' },
+          '*'
+        );
+        setIsPlaying(nextPlaying);
+      } else {
+        setIsMinimized(false);
+      }
       return;
     }
     if (!audioRef.current) return;
@@ -328,6 +338,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
             {isIframeEmbed && activeEmbed ? (
               <div className="mt-2.5 overflow-hidden rounded-xl border border-gray-200">
                 <iframe
+                  ref={iframeRef}
                   src={activeEmbed.src}
                   width="100%"
                   height={activeEmbed.type === 'spotify' ? 80 : 150}
