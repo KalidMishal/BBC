@@ -199,7 +199,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
     dragRef.current.dragging = false;
     dragRef.current.moved = false;
     if (!wasMoved) {
-      togglePlayPause();
+      setIsMinimized(false);
     }
   };
 
@@ -407,14 +407,23 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
           }
           className="fixed z-[95] select-none touch-none cursor-grab active:cursor-grabbing"
         >
-          <div className="relative w-14 h-14 rounded-full bg-[#0d4a75] text-white shadow-[0_6px_20px_rgba(13,74,117,0.45)] border-2 border-white flex items-center justify-center">
+          <div
+            className={`relative w-14 h-14 rounded-full bg-[#0d4a75] text-white shadow-[0_6px_20px_rgba(13,74,117,0.45)] border-2 border-white flex items-center justify-center transition-all ${
+              isPlaying ? 'ring-8 ring-[#0d4a75]/25' : ''
+            }`}
+          >
             <button
               type="button"
-              aria-label={isPlaying ? 'Pause' : 'Play'}
+              aria-label="Expand player"
               className="w-full h-full rounded-full flex items-center justify-center cursor-pointer"
             >
               {isPlaying ? (
-                <Pause className="w-5 h-5 fill-white" />
+                <span className="flex items-end gap-[3px] h-5" aria-hidden="true">
+                  <span className="w-[3px] bg-white rounded-full animate-bounce h-4" style={{ animationDelay: '0ms', animationDuration: '700ms' }} />
+                  <span className="w-[3px] bg-white rounded-full animate-bounce h-2.5" style={{ animationDelay: '150ms', animationDuration: '650ms' }} />
+                  <span className="w-[3px] bg-white rounded-full animate-bounce h-5" style={{ animationDelay: '300ms', animationDuration: '750ms' }} />
+                  <span className="w-[3px] bg-white rounded-full animate-bounce h-3" style={{ animationDelay: '450ms', animationDuration: '600ms' }} />
+                </span>
               ) : (
                 <Play className="w-5 h-5 fill-white ml-0.5" />
               )}
