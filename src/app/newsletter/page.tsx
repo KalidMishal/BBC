@@ -17,6 +17,7 @@ export default function NewsletterPage() {
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'error';
     text: string;
+    requiresLogin?: boolean;
   } | null>(null);
 
   const allCategoryNames = mainCategories.map((c) => c.name);
@@ -77,6 +78,7 @@ export default function NewsletterPage() {
         setStatusMessage({
           type: 'error',
           text: data.error || 'Failed to subscribe. Please try again.',
+          requiresLogin: Boolean(data.requiresLogin),
         });
       }
     } catch {
@@ -207,7 +209,14 @@ export default function NewsletterPage() {
                 statusMessage.type === 'success' ? 'text-emerald-700' : 'text-[#bb1919]'
               }`}
             >
-              {statusMessage.text}
+              <span>{statusMessage.text}</span>
+              {statusMessage.requiresLogin && (
+                <span className="ml-2">
+                  <Link href="/login" className="underline font-bold text-[#141414] hover:text-[#bb1919]">
+                    Sign In &rarr;
+                  </Link>
+                </span>
+              )}
             </div>
           )}
         </section>
