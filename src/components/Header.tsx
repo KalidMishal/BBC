@@ -269,8 +269,14 @@ export default function Header({
             </Link>
           </div>
 
-          {/* Right Side: Signed-In Profile Pill OR Register & Sign In */}
+          {/* Right Side: Newsletter Signup + Signed-In Profile Pill OR Register & Sign In */}
           <div className="flex items-center gap-3 sm:gap-4">
+            <Link
+              href="/newsletter"
+              className="hidden sm:inline-flex items-center text-[13px] md:text-[14px] font-bold text-neutral-900 hover:underline whitespace-nowrap pr-3 border-r border-neutral-300"
+            >
+              Newsletter Signup
+            </Link>
             {user ? (
               <button
                 type="button"
