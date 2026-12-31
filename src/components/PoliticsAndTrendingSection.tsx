@@ -122,16 +122,16 @@ export default function PoliticsAndTrendingSection({
             </div>
           )}
 
-          <div className="flex flex-col justify-between py-0.5 sm:py-1 flex-1 min-w-0">
+          <div className="flex flex-col justify-between py-0 flex-1 min-w-0">
             <div>
-              <div className="font-sans font-bold text-[13.5px] sm:text-[14px] text-[#bb1919] uppercase tracking-wider mb-1.5">
+              <div className="font-sans font-bold text-[13.5px] sm:text-[14px] text-[#bb1919] uppercase tracking-wider leading-none mb-2">
                 {resolvedEuStory.category}
               </div>
-              <h3 className="font-sans font-extrabold text-[27px] sm:text-[29px] md:text-[31px] lg:text-[29px] xl:text-[34px] 2xl:text-[36px] leading-[1.15] tracking-[-0.015em] text-neutral-950 group-hover:underline max-w-[405px] line-clamp-3">
+              <h3 className="font-sans font-extrabold text-[27px] sm:text-[29px] md:text-[31px] lg:text-[29px] xl:text-[34px] 2xl:text-[36px] leading-[1.15] tracking-[-0.015em] text-neutral-950 group-hover:underline max-w-[405px] line-clamp-4">
                 {resolvedEuStory.title}
               </h3>
               {resolvedEuStory.summary && (
-                <p className="font-sans font-semibold text-[16.5px] sm:text-[17px] lg:text-[16.5px] xl:text-[18px] 2xl:text-[18.5px] text-neutral-700 leading-[1.48] mt-3 max-w-[375px] 2xl:max-w-[395px] line-clamp-3">
+                <p className="font-sans font-semibold text-[16.5px] sm:text-[17px] lg:text-[16.5px] xl:text-[18px] 2xl:text-[18.5px] text-neutral-700 leading-[1.48] mt-3 max-w-[375px] 2xl:max-w-[395px] line-clamp-4">
                   {resolvedEuStory.summary}
                 </p>
               )}
