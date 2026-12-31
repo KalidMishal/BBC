@@ -140,7 +140,7 @@ export default function ListenNowSection({
 
   const isFeaturedSaved = savedIds.includes(activeFeatured.id);
   return (
-    <section className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-4 pb-12 sm:pb-14 2xl:pb-16">
+    <section id="listen-now-section" className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-4 pb-12 sm:pb-14 2xl:pb-16">
       {/* 
         Header Row matching media_1794331118729_0d3af247.jpg:
         "Listen Now" (+3 sizes & extra-bold) on left, "Explore Audio →" (+1 size) on right
