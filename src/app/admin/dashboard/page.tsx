@@ -1124,6 +1124,7 @@ function AdminDashboardContent() {
             activeTab !== 'users' &&
             activeTab !== 'leadership' &&
             activeTab !== 'contributorForm' &&
+            activeTab !== 'newsletter' &&
             activeTab !== 'shortsReels' &&
             activeTab !== 'subscriptionRequests' &&
             activeTab !== 'manageAds' &&
