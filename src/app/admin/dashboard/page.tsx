@@ -12,6 +12,7 @@ import UsersTab from './UsersTab';
 import InquiriesTab from './InquiriesTab';
 import LeadershipTab from './LeadershipTab';
 import ContributorFormTab from './ContributorFormTab';
+import NewsletterTab from './NewsletterTab';
 import ShortsReelsTab from './ShortsReelsTab';
 import SubscriptionRequestsTab from './SubscriptionRequestsTab';
 import ManageAdsTab from './ManageAdsTab';
@@ -1095,6 +1096,9 @@ function AdminDashboardContent() {
 
           {/* LEADERSHIP TAB */}
           {activeTab === 'leadership' && <LeadershipTab />}
+
+          {/* NEWSLETTER TAB */}
+          {activeTab === 'newsletter' && <NewsletterTab />}
 
           {/* CONTRIBUTOR FORM TAB */}
           {activeTab === 'contributorForm' && <ContributorFormTab />}
