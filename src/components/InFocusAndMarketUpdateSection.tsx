@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
+import { API_BASE_URL } from '../lib/api';
 import {
   inFocusLeadStory,
   inFocusSideList,
@@ -36,6 +37,52 @@ export default function InFocusAndMarketUpdateSection({
     }
   }
   const displayedSideList = candidateSideList.slice(0, 3);
+
+  const [liveMetrics, setLiveMetrics] = useState(metrics);
+
+  useEffect(() => {
+    setLiveMetrics(metrics);
+  }, [metrics]);
+
+  useEffect(() => {
+    if (hideMarketUpdate) return;
+    let active = true;
+    const loadMarkets = () => {
+      fetch(`${API_BASE_URL}/markets`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!active || !data?.success || !Array.isArray(data.markets) || data.markets.length === 0) return;
+          const byKey = new Map<string, any>(data.markets.map((m: any) => [m.key, m]));
+          const order = [
+            { key: 'sp500', label: 'S&P 500' },
+            { key: 'nasdaq', label: 'Nasdaq' },
+            { key: 'dow', label: 'Dow Jones' },
+            { key: 'gold', label: 'Gold' },
+            { key: 'oil', label: 'Oil (Brent)' },
+          ];
+          const updated = order
+            .map((o) => {
+              const item = byKey.get(o.key);
+              if (!item) return null;
+              return {
+                name: o.label,
+                value: String(item.value).replace(/^\$/, ''),
+                change: item.pctChange || item.change,
+                isPositive: Boolean(item.up),
+              };
+            })
+            .filter((x): x is NonNullable<typeof x> => x !== null);
+          if (updated.length > 0) setLiveMetrics(updated);
+        })
+        .catch(() => {});
+    };
+    loadMarkets();
+    const id = setInterval(loadMarkets, 60000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, [hideMarketUpdate]);
 
   return (
     <section className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-14 xl:px-16 pt-2 pb-12">
@@ -153,7 +200,7 @@ export default function InFocusAndMarketUpdateSection({
         </div>
 
         <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-y-6 gap-x-5 lg:flex lg:items-stretch lg:justify-between lg:gap-4">
-          {metrics.map((m, idx) => (
+          {liveMetrics.map((m, idx) => (
             <React.Fragment key={m.name}>
               {idx > 0 && (
                 <div

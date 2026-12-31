@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { API_BASE_URL } from '../lib/api';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu, Search } from 'lucide-react';
 import { navCategories } from '../data/bbcData';
@@ -100,7 +101,7 @@ export default function Header({
   const [returningTop, setReturningTop] = useState(false);
   const tickerRef = React.useRef<HTMLDivElement>(null);
 
-  const MARKET_TICKER_ITEMS = [
+  const DEFAULT_MARKET_TICKER_ITEMS = [
     { name: 'Nikkei', value: '61,060.46', change: '+0.50% ↑', up: true },
     { name: 'Hang Seng', value: '22,723.81', change: '+1.01% ↑', up: true },
     { name: 'Shanghai', value: '3,583.57', change: '+0.59% ↑', up: true },
@@ -112,6 +113,35 @@ export default function Header({
     { name: 'Bitcoin', value: '$48,736.37', change: '+1.23% ↑', up: true },
     { name: 'Ethereum', value: '$1,572.62', change: '+2.02% ↑', up: true },
   ];
+
+  const [MARKET_TICKER_ITEMS, setMarketTickerItems] = useState(DEFAULT_MARKET_TICKER_ITEMS);
+
+  useEffect(() => {
+    let active = true;
+    const loadMarkets = () => {
+      fetch(`${API_BASE_URL}/markets`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!active || !data?.success || !Array.isArray(data.markets) || data.markets.length === 0) return;
+          const filtered = data.markets
+            .filter((m: any) => m.key !== 'dow')
+            .map((m: any) => ({
+              name: m.name,
+              value: m.value,
+              change: m.change,
+              up: Boolean(m.up),
+            }));
+          if (filtered.length > 0) setMarketTickerItems(filtered);
+        })
+        .catch(() => {});
+    };
+    loadMarkets();
+    const id = setInterval(loadMarkets, 60000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, []);
 
   const scrollTicker = (dir: 'left' | 'right') => {
     if (!tickerRef.current) return;
