@@ -92,8 +92,8 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
 
       const currentUrl =
         typeof window !== 'undefined'
-          ? window.location.pathname + window.location.search
-          : pathname || '/';
+          ? `${window.location.pathname}${window.location.search}#listen-now-section`
+          : `${pathname || '/'}#listen-now-section`;
       setSourcePath(currentUrl);
       setActivePodcast(podcast);
       setCurrentTime(0);
@@ -241,7 +241,15 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
           {/* Back to Podcast pill */}
           <button
             type="button"
-            onClick={() => router.push(sourcePath || '/')}
+            onClick={() => {
+              const target = sourcePath || '/#listen-now-section';
+              const targetBase = target.split('#')[0];
+              if (typeof window !== 'undefined' && `${window.location.pathname}${window.location.search}` === targetBase) {
+                document.getElementById('listen-now-section')?.scrollIntoView({ behavior: 'smooth' });
+              } else {
+                router.push(target);
+              }
+            }}
             className="pointer-events-auto mb-[-10px] z-10 inline-flex items-center gap-1.5 rounded-full bg-[#0d4a75] hover:bg-[#093657] text-white px-4 py-1 text-[11px] font-semibold shadow-md border border-white/20 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3 h-3" />
