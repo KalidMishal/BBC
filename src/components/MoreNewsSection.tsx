@@ -130,7 +130,7 @@ export default function MoreNewsSection({
               <div className="font-sans font-extrabold text-[14.5px] sm:text-[15.5px] xl:text-[16px] 2xl:text-[17px] text-neutral-600 uppercase tracking-wider mb-2.5">
                 {resolvedFeatured.category}
               </div>
-              <h3 className="font-sans font-bold text-[26px] sm:text-[30px] lg:text-[32px] xl:text-[34px] 2xl:text-[41px] leading-[1.15] text-neutral-950 group-hover:underline max-w-[415px] line-clamp-4">
+              <h3 className="font-sans font-bold text-[22px] sm:text-[24px] lg:text-[25px] xl:text-[27px] 2xl:text-[31px] leading-[1.15] text-neutral-950 group-hover:underline max-w-[415px] line-clamp-4">
                 {resolvedFeatured.title}
               </h3>
               {resolvedFeatured.summary && (
