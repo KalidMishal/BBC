@@ -184,7 +184,12 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   };
 
   const handlePointerUp = () => {
+    const wasMoved = dragRef.current.moved;
     dragRef.current.dragging = false;
+    dragRef.current.moved = false;
+    if (!wasMoved) {
+      togglePlayPause();
+    }
   };
 
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
@@ -365,9 +370,6 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
           <div className="relative w-14 h-14 rounded-full bg-[#0d4a75] text-white shadow-[0_6px_20px_rgba(13,74,117,0.45)] border-2 border-white flex items-center justify-center">
             <button
               type="button"
-              onClick={() => {
-                if (!dragRef.current.moved) togglePlayPause();
-              }}
               aria-label={isPlaying ? 'Pause' : 'Play'}
               className="w-full h-full rounded-full flex items-center justify-center cursor-pointer"
             >
