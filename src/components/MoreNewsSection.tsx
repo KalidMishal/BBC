@@ -76,11 +76,11 @@ export default function MoreNewsSection({
         "More News" on left, Category Tabs (All, World, Business, Technology, Health) on right
       */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-2 mb-7 sm:mb-8 gap-4">
-        <h2 className="font-sans font-bold text-[34px] md:text-[38px] xl:text-[42px] 2xl:text-[46px] text-neutral-950 tracking-tight leading-none">
+        <h2 className="font-sans font-bold text-[28px] md:text-[32px] xl:text-[36px] 2xl:text-[40px] text-neutral-950 tracking-tight leading-none">
           More News
         </h2>
 
-        <div className="flex items-center space-x-6 sm:space-x-8 xl:space-x-10 text-[15px] sm:text-[17px] xl:text-[19px] 2xl:text-[21px] font-sans">
+        <div className="flex items-center space-x-6 sm:space-x-8 xl:space-x-10 text-[13.5px] sm:text-[15px] xl:text-[16.5px] 2xl:text-[18px] font-sans">
           {filterTabs.map((tab) => {
             const isActive = activeTab === tab;
             return (
