@@ -350,7 +350,7 @@ export default function ManageAdsTab() {
                           Select Internal Article
                         </label>
                         <select
-                          value={ad.internal_article_id || ''}
+                          value={ad.internal_article_id ? String(ad.internal_article_id) : ''}
                           onChange={(e) =>
                             updateSlotField(
                               ad.slot_id,
@@ -361,8 +361,14 @@ export default function ManageAdsTab() {
                           className="w-full border border-gray-300 rounded px-3 py-2 text-xs bg-white focus:outline-none focus:border-black"
                         >
                           <option value="">-- Choose an article --</option>
+                          {ad.internal_article_id &&
+                            !publishedArticles.some((art) => String(art.id) === String(ad.internal_article_id)) && (
+                              <option value={String(ad.internal_article_id)}>
+                                {`Article #${ad.internal_article_id}`}
+                              </option>
+                            )}
                           {publishedArticles.map((art) => (
-                            <option key={art.id} value={art.id}>
+                            <option key={art.id} value={String(art.id)}>
                               {art.title}
                             </option>
                           ))}
