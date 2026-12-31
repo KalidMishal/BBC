@@ -61,6 +61,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   const [duration, setDuration] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const pendingScrollRef = useRef<boolean>(false);
 
   // Draggable position for minimized bubble (bottom-right default)
   const [bubblePos, setBubblePos] = useState<{ x: number; y: number } | null>(null);
@@ -202,6 +203,25 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
     }
   };
 
+  useEffect(() => {
+    if (!pendingScrollRef.current) return;
+    let attempts = 0;
+    const tryScroll = () => {
+      const el = document.getElementById('listen-now-section');
+      if (el) {
+        pendingScrollRef.current = false;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (attempts < 20) {
+        attempts += 1;
+        setTimeout(tryScroll, 150);
+      } else {
+        pendingScrollRef.current = false;
+      }
+    };
+    const timer = setTimeout(tryScroll, 100);
+    return () => clearTimeout(timer);
+  }, [pathname]);
+
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const activeEmbed = getPodcastEmbedUrl(
     (activePodcast as (PodcastItem & { audioUrl?: string }) | null)?.audioUrl
@@ -255,8 +275,9 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
               const target = sourcePath || '/#listen-now-section';
               const targetBase = target.split('#')[0];
               if (typeof window !== 'undefined' && `${window.location.pathname}${window.location.search}` === targetBase) {
-                document.getElementById('listen-now-section')?.scrollIntoView({ behavior: 'smooth' });
+                document.getElementById('listen-now-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               } else {
+                pendingScrollRef.current = true;
                 router.push(target);
               }
             }}
