@@ -4,12 +4,14 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Mail, Check } from 'lucide-react';
 import Header from '../../components/Header';
+import MobileMenu from '../../components/MobileMenu';
 import Footer from '../../components/Footer';
 import { mainCategories } from '../../data/categoriesData';
 import { API_BASE_URL } from '../../lib/api';
 
 export default function NewsletterPage() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
@@ -89,7 +91,8 @@ export default function NewsletterPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#141414]">
-      <Header />
+      <Header onOpenMenu={() => setIsMenuOpen(true)} />
+      <MobileMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} onOpenSearch={() => {}} />
 
       <main className="flex-1 w-full">
         {/* Top Banner */}
