@@ -67,7 +67,14 @@ export default function ManageAdsTab() {
       });
       if (res.ok) {
         const data = await res.json();
-        setPublishedArticles(Array.isArray(data.posts) ? data.posts : []);
+        const list = Array.isArray(data.posts)
+          ? data.posts
+          : Array.isArray(data.articles)
+          ? data.articles
+          : Array.isArray(data.items)
+          ? data.items
+          : [];
+        setPublishedArticles(list);
       }
     } catch {
       // ignore

@@ -97,7 +97,7 @@ export default function AdBanner({
                 {imgEl}
               </a>
             ) : (
-              <Link href={href} className="block">
+              <Link href={href} target="_blank" rel="noopener noreferrer" className="block">
                 {imgEl}
               </Link>
             )}

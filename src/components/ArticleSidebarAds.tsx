@@ -89,7 +89,7 @@ export default function ArticleSidebarAds({
               />
             </a>
           ) : (
-            <Link href={adHref} className="block w-full h-full">
+            <Link href={adHref} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
               <img
                 src={resolveMediaUrl(activeAd.image_url)}
                 alt="Advertisement"
