@@ -328,7 +328,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
             {isIframeEmbed && activeEmbed ? (
               <div className="mt-2.5 overflow-hidden rounded-xl border border-gray-200">
                 <iframe
-                  src={isPlaying ? activeEmbed.src : 'about:blank'}
+                  src={activeEmbed.src}
                   width="100%"
                   height={activeEmbed.type === 'spotify' ? 80 : 150}
                   allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
