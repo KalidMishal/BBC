@@ -94,8 +94,8 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
 
       const currentUrl =
         typeof window !== 'undefined'
-          ? `${window.location.pathname}${window.location.search}#listen-now-section`
-          : `${pathname || '/'}#listen-now-section`;
+          ? `${window.location.pathname}${window.location.search}`
+          : pathname || '/';
       setSourcePath(currentUrl);
       setActivePodcast(podcast);
       setCurrentTime(0);
