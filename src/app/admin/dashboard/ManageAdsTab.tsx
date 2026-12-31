@@ -23,7 +23,8 @@ interface PublishedArticleOption {
   title: string;
 }
 
-const GROUP_TABS: Array<{ key: AdSlot['group_name']; label: string }> = [
+const GROUP_TABS: Array<{ key: AdSlot['group_name'] | 'all'; label: string }> = [
+  { key: 'all', label: 'All (8)' },
   { key: 'homepage', label: 'Homepage (3)' },
   { key: 'article', label: 'Article Page (2)' },
   { key: 'author', label: 'Author Page (1)' },
@@ -33,7 +34,7 @@ const GROUP_TABS: Array<{ key: AdSlot['group_name']; label: string }> = [
 export default function ManageAdsTab() {
   const [ads, setAds] = useState<AdSlot[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeGroup, setActiveGroup] = useState<AdSlot['group_name']>('homepage');
+  const [activeGroup, setActiveGroup] = useState<AdSlot['group_name'] | 'all'>('all');
   const [publishedArticles, setPublishedArticles] = useState<PublishedArticleOption[]>([]);
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
   const [savingSlot, setSavingSlot] = useState<string | null>(null);
@@ -148,7 +149,7 @@ export default function ManageAdsTab() {
   };
 
   const filteredAds = useMemo(
-    () => ads.filter((ad) => ad.group_name === activeGroup),
+    () => (activeGroup === 'all' ? ads : ads.filter((ad) => ad.group_name === activeGroup)),
     [ads, activeGroup]
   );
 
