@@ -619,9 +619,9 @@ export default function ArticleDetailPage() {
       </div>
 
       <ListenNowSection
-        onPlayPodcast={(podcast) => setActivePodcast(podcast)}
-        onStopPodcast={() => setActivePodcast(null)}
-        activePodcastId={activePodcast?.id ?? null}
+        
+        
+        
         featuredPodcast={homeData?.listenNowFeaturedPodcast ?? undefined}
         episodes={homeData?.listenNowEpisodes?.length ? homeData.listenNowEpisodes : undefined}
       />
@@ -629,7 +629,7 @@ export default function ArticleDetailPage() {
       {/* 9. Global BBC Footer */}
       <Footer />
 
-      <AudioPlayerBar podcast={activePodcast} onClose={() => setActivePodcast(null)} />
+      
 
       {/* Interactive Floating Modals */}
       <SearchModal
@@ -650,7 +650,7 @@ export default function ArticleDetailPage() {
 
       <SignInModal isOpen={isSignInOpen} onClose={() => setIsSignInOpen(false)} />
 
-      <AudioPlayerBar podcast={activePodcast} onClose={() => setActivePodcast(null)} />
+      
     </main>
   );
 }

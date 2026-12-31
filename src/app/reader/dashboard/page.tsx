@@ -1677,7 +1677,7 @@ function ReaderDashboardContent() {
         }}
       />
 
-      <AudioPlayerBar podcast={activePodcast} onClose={() => setActivePodcast(null)} />
+      
     </div>
   );
 }

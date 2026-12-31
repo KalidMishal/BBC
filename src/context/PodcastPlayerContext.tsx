@@ -143,7 +143,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
         );
         setIsPlaying(nextPlaying);
       } else {
-        setIsMinimized(false);
+        setIsPlaying((prev) => !prev);
       }
       return;
     }
