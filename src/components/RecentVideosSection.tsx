@@ -118,7 +118,7 @@ function formatVideoDurationLabel(raw?: string): string {
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5 lg:gap-4">
         {displayedVideos.map((video, idx) => (
           <article
-            key={video.id}
+            key={`${video.id}-${idx}`}
             onClick={() => {
               const clickedSlotNum = idx + 2;
               setSwappedSlotNum((prev) => (prev === clickedSlotNum ? null : clickedSlotNum));
