@@ -133,12 +133,21 @@ export default function WatchHero({
             if (hasStarted && activeFeature.videoUrl) e.stopPropagation();
           }}
         >
-          {hasStarted && activeFeature.videoUrl && (ytId || directVideo) ? (
+          {hasStarted && activeFeature.videoUrl && (ytId || extractRumbleEmbedUrl(activeFeature.videoUrl) || directVideo) ? (
             ytId ? (
               <iframe
                 ref={iframeRef}
                 key={ytId}
                 src={`https://www.youtube.com/embed/${ytId}?autoplay=1&controls=1&rel=0&enablejsapi=1`}
+                title={activeFeature.title}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
+            ) : extractRumbleEmbedUrl(activeFeature.videoUrl) ? (
+              <iframe
+                key={activeFeature.videoUrl}
+                src={extractRumbleEmbedUrl(activeFeature.videoUrl)!}
                 title={activeFeature.title}
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
