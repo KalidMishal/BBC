@@ -21,7 +21,8 @@ export default function RecentVideosSection({
   videos = recentVideosList
 }: RecentVideosSectionProps) {
   const [adminSlots, setAdminSlots] = useState<any[]>([]);
-  const [swappedSlotNum, setSwappedSlotNum] = useState<number | null>(null);
+  const [watchSlot, setWatchSlot] = useState<number>(1);
+  const [slotOrder, setSlotOrder] = useState<number[]>([2, 3, 4, 5, 6]);
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/shorts-reels`)
@@ -77,10 +78,9 @@ function formatVideoDurationLabel(raw?: string): string {
   return trimmed;
 }
 
-  const displayedVideos = [2, 3, 4, 5, 6].map((slotNum, idx) => {
+  const displayedVideos = slotOrder.map((slotNum, idx) => {
     const fallback = candidateVideos[idx + 1] || candidateVideos[idx] || candidateVideos[0];
-    const effectiveSlotNum = swappedSlotNum === slotNum ? 1 : slotNum;
-    const adminItem = adminSlots.find((s) => Number(s.slot_number) === effectiveSlotNum);
+    const adminItem = adminSlots.find((s) => Number(s.slot_number) === slotNum);
     if (!adminItem) return fallback;
     const formattedDuration = formatVideoDurationLabel(adminItem.duration);
     return {
@@ -120,8 +120,13 @@ function formatVideoDurationLabel(raw?: string): string {
           <article
             key={`${video.id}-${idx}`}
             onClick={() => {
-              const clickedSlotNum = idx + 2;
-              setSwappedSlotNum((prev) => (prev === clickedSlotNum ? null : clickedSlotNum));
+              const clickedSlot = slotOrder[idx];
+              setSlotOrder((prev) => {
+                const next = [...prev];
+                next[idx] = watchSlot;
+                return next;
+              });
+              setWatchSlot(clickedSlot);
               if (onVideoClick) onVideoClick(video);
               else onArticleClick?.(video);
             }}
