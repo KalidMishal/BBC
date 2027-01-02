@@ -95,7 +95,7 @@ export default function WatchHero({
   const ytId = extractYouTubeId(activeFeature.videoUrl);
   const directVideo = isDirectVideoFile(activeFeature.videoUrl);
   const isExternalPlatform = Boolean(
-    activeFeature.videoUrl && !ytId && !directVideo
+    activeFeature.videoUrl && !ytId && !resolvedRumbleUrl && !directVideo
   );
 
   const handlePlayToggle = (e?: React.MouseEvent) => {
@@ -113,6 +113,12 @@ export default function WatchHero({
     if (!hasStarted) {
       setHasStarted(true);
       setIsPlaying(true);
+      return;
+    }
+
+    if (resolvedRumbleUrl) {
+      setHasStarted(false);
+      setIsPlaying(false);
       return;
     }
 
@@ -214,27 +220,29 @@ export default function WatchHero({
               {activeFeature.summary}
             </p>
           )}
-          <button
-            type="button"
-            onClick={handlePlayToggle}
-            className="border-[1.5px] border-white text-white font-sans text-[14px] sm:text-[15px] md:text-[12.5px] lg:text-[14px] xl:text-[15.5px] 2xl:text-[16.5px] font-bold px-5 py-2 md:px-4 md:py-1.5 lg:px-5 lg:py-2 xl:px-5 xl:py-2 mt-5 sm:mt-6 md:mt-3.5 lg:mt-4 xl:mt-5 hover:bg-white hover:text-black transition cursor-pointer inline-flex items-center gap-2"
-          >
-            {activeFeature.videoUrl ? (
-              isPlaying ? (
-                <>
-                  <Pause className="w-4 h-4" />
-                  <span>Pause</span>
-                </>
+          {!isExternalPlatform && (
+            <button
+              type="button"
+              onClick={handlePlayToggle}
+              className="border-[1.5px] border-white text-white font-sans text-[14px] sm:text-[15px] md:text-[12.5px] lg:text-[14px] xl:text-[15.5px] 2xl:text-[16.5px] font-bold px-5 py-2 md:px-4 md:py-1.5 lg:px-5 lg:py-2 xl:px-5 xl:py-2 mt-5 sm:mt-6 md:mt-3.5 lg:mt-4 xl:mt-5 hover:bg-white hover:text-black transition cursor-pointer inline-flex items-center gap-2"
+            >
+              {activeFeature.videoUrl ? (
+                isPlaying ? (
+                  <>
+                    <Pause className="w-4 h-4" />
+                    <span>Pause</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-4 h-4 fill-current" />
+                    <span>Play</span>
+                  </>
+                )
               ) : (
-                <>
-                  <Play className="w-4 h-4 fill-current" />
-                  <span>Play</span>
-                </>
-              )
-            ) : (
-              'See more'
-            )}
-          </button>
+                'See more'
+              )}
+            </button>
+          )}
         </div>
       </article>
     </section>
