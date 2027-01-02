@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { API_BASE_URL } from '../lib/api';
 import Image from 'next/image';
 import { Play, Pause } from 'lucide-react';
 import { watchHeroCinema } from '../data/bbcData';
@@ -59,6 +60,29 @@ export default function WatchHero({
   const [isPlaying, setIsPlaying] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [resolvedRumbleUrl, setResolvedRumbleUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const url = activeFeature.videoUrl;
+    if (!url || !url.toLowerCase().includes('rumble.com')) {
+      setResolvedRumbleUrl(null);
+      return;
+    }
+    let active = true;
+    const fallback = extractRumbleEmbedUrl(url);
+    setResolvedRumbleUrl(fallback);
+    fetch(`${API_BASE_URL}/shorts/rumble-embed?url=${encodeURIComponent(url)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data?.success && data.embedUrl) {
+          setResolvedRumbleUrl(data.embedUrl);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [activeFeature.videoUrl]);
 
   // When a user clicks any slot (2nd..5th or 1st) in Recent Videos, start playing it
   useEffect(() => {
@@ -133,7 +157,7 @@ export default function WatchHero({
             if (hasStarted && activeFeature.videoUrl) e.stopPropagation();
           }}
         >
-          {hasStarted && activeFeature.videoUrl && (ytId || extractRumbleEmbedUrl(activeFeature.videoUrl) || directVideo) ? (
+          {hasStarted && activeFeature.videoUrl && (ytId || resolvedRumbleUrl || directVideo) ? (
             ytId ? (
               <iframe
                 ref={iframeRef}
@@ -144,10 +168,10 @@ export default function WatchHero({
                 allowFullScreen
                 className="w-full h-full border-0"
               />
-            ) : extractRumbleEmbedUrl(activeFeature.videoUrl) ? (
+            ) : resolvedRumbleUrl ? (
               <iframe
-                key={activeFeature.videoUrl}
-                src={extractRumbleEmbedUrl(activeFeature.videoUrl)!}
+                key={resolvedRumbleUrl}
+                src={resolvedRumbleUrl}
                 title={activeFeature.title}
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
