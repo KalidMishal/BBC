@@ -26,7 +26,7 @@ function extractRumbleEmbedUrl(url?: string): string | null {
   const lower = url.toLowerCase();
   if (!lower.includes('rumble.com')) return null;
   if (lower.includes('/embed/')) return url;
-  const match = url.match(/rumble\.com\/(v[a-zA-Z0-9]+)/);
+  const match = url.match(/rumble\.com\/(?:embed\/)?(v[a-zA-Z0-9]+)/i);
   return match ? `https://rumble.com/embed/${match[1]}/?pub=4` : null;
 }
 
