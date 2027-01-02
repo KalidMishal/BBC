@@ -362,7 +362,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
                   ref={iframeRef}
                   src={activeEmbed.src}
                   width="100%"
-                  height={activeEmbed.type === 'spotify' ? 80 : 150}
+                  height={activeEmbed.type === 'spotify' ? 80 : 120}
                   allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
                   sandbox="allow-forms allow-same-origin allow-scripts allow-storage-access-by-user-activation"
                   className="w-full border-0 block"
